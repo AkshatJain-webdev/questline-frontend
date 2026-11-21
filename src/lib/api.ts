@@ -14,6 +14,8 @@ export type NodeStatus = "locked" | "open" | "in_progress" | "done" | "abandoned
 
 export type Focus = "low" | "medium" | "deep";
 
+export type TimeDriftReason = "estimate_off" | "slow";
+
 export type GoalNode = {
   id: string;
   slug: string;
@@ -30,6 +32,8 @@ export type GoalNode = {
   tags: string[];
   status: NodeStatus;
   abandon_count: number;
+  consumed_minutes: number;
+  time_drift_reason: TimeDriftReason | null;
 };
 
 export type NewNode = Pick<
@@ -88,6 +92,35 @@ export type PickerCard = {
 export type PickerResult = {
   suggestion_id: string;
   items: PickerCard[];
+};
+
+export type WorkSessionOutcome = "done" | "partial" | "abandoned";
+
+// minutes, logged_at and outcome stay empty while the timer is running.
+export type WorkSession = {
+  id: string;
+  node_id: string;
+  goal_id: string;
+  minutes: number | null;
+  logged_at: string | null;
+  outcome: WorkSessionOutcome | null;
+  note: string;
+  focus_at_start: Focus | null;
+  suggestion_id: string | null;
+  timer_started_at: string | null;
+  timer_ended_at: string | null;
+};
+
+export type ActiveWorkSession = {
+  work_session: WorkSession;
+  node: GoalNode;
+};
+
+export type WorkSessionFinish = {
+  outcome: WorkSessionOutcome;
+  minutes: number;
+  note: string;
+  time_drift_reason: TimeDriftReason | null;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -167,6 +200,29 @@ export function pick(
     minutes_available: minutesAvailable,
     avoid_goal_ids: avoidGoalIds,
   });
+}
+
+export function getActiveWorkSession(): Promise<ActiveWorkSession | null> {
+  return request("/work-sessions/active");
+}
+
+export function startWorkSession(
+  nodeId: string,
+  focusAtStart: Focus,
+  suggestionId: string,
+): Promise<WorkSession> {
+  return request("/work-sessions/start", "POST", {
+    node_id: nodeId,
+    focus_at_start: focusAtStart,
+    suggestion_id: suggestionId,
+  });
+}
+
+export function endWorkSession(
+  workSessionId: string,
+  finish: WorkSessionFinish,
+): Promise<WorkSession> {
+  return request(`/work-sessions/${workSessionId}/end`, "POST", finish);
 }
 
 export function addPrerequisite(nodeId: string, prerequisiteNodeId: string): Promise<Prerequisite> {

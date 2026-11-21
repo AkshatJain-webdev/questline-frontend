@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Shuffle, Sparkles } from "lucide-react";
 import { useState } from "react";
 
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Focus, pick } from "@/lib/api";
+import { Focus, pick, startWorkSession } from "@/lib/api";
 import { FOCUS_OPTIONS } from "@/lib/focus";
 
 const MINUTES_OPTIONS: SegmentOption<string>[] = ["15", "30", "60", "90", "180"].map(
@@ -36,9 +36,22 @@ export default function TodayPage() {
     placeholderData: keepPreviousData,
   });
 
+  const queryClient = useQueryClient();
+  const start = useMutation({
+    mutationFn: ({ nodeId, suggestionId }: { nodeId: string; suggestionId: string }) =>
+      startWorkSession(nodeId, focus, suggestionId),
+    // RunningTimerRedirect opens /work-session once the running timer loads.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["active-work-session"] });
+      queryClient.invalidateQueries({ queryKey: ["nodes"] });
+      queryClient.invalidateQueries({ queryKey: ["tree"] });
+    },
+  });
+
   const items = suggestions.data?.items ?? [];
   const visibleItems = showTopCardOnly ? items.slice(0, 1) : items;
   const canUseCards = items.length > 0 && !suggestions.isFetching;
+  const canStart = canUseCards && !start.isPending && !start.isSuccess;
 
   function changeFocus(newFocus: Focus) {
     setFocus(newFocus);
@@ -111,7 +124,7 @@ export default function TodayPage() {
         </p>
       )}
 
-      <ErrorText message={suggestions.error?.message} />
+      <ErrorText message={suggestions.error?.message ?? start.error?.message} />
 
       {suggestions.isPending && (
         <div className="space-y-3">
@@ -146,8 +159,17 @@ export default function TodayPage() {
                     {node.est_minutes} min
                   </p>
                 </div>
-                {/* Starts a work session once the work session page exists (next slice). */}
-                <Button disabled>Start</Button>
+                <Button
+                  disabled={!canStart}
+                  onClick={() =>
+                    start.mutate({
+                      nodeId: node.id,
+                      suggestionId: suggestions.data!.suggestion_id,
+                    })
+                  }
+                >
+                  Start
+                </Button>
               </div>
               {reasons.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
