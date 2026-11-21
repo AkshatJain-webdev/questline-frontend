@@ -1,6 +1,6 @@
 "use client";
 
-import { Compass, Target } from "lucide-react";
+import { Compass, Sun, Target } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -41,6 +41,14 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={pathname === "/"} tooltip="Today">
+                <Link href="/" onClick={() => setOpenMobile(false)}>
+                  <Sun />
+                  <span>Today</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={pathname.startsWith("/goals")} tooltip="Goals">
                 <Link href="/goals" onClick={() => setOpenMobile(false)}>

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ErrorText } from "@/components/ErrorText";
 import { FormField } from "@/components/FormField";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,23 +17,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { GoalNode, NewNode } from "@/lib/api";
+import { Focus, GoalNode, NewNode } from "@/lib/api";
+import { FOCUS_OPTIONS } from "@/lib/focus";
 
 export type NodeFormValues = Omit<NewNode, "goal_id">;
 
 // Radix's Select doesn't allow an empty value, so this stands for "no parent".
 const NO_PARENT = "none";
-
-const FOCUS_LEVELS = [
-  { value: "low", label: "Low", color: "var(--focus-low)" },
-  { value: "medium", label: "Medium", color: "var(--focus-medium)" },
-  { value: "deep", label: "Deep", color: "var(--focus-deep)" },
-];
-
-// Each segment sets --level to its own colour.
-const FOCUS_SEGMENT_CLASSES =
-  "flex-1 rounded-md text-muted-foreground hover:bg-background/60 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-(--level) data-[state=on]:shadow-sm data-[state=on]:ring-1 data-[state=on]:ring-(--level)/40 data-[state=on]:hover:bg-background data-[state=on]:hover:text-(--level)";
 
 function slugFromTitle(title: string): string {
   return title
@@ -70,7 +61,7 @@ export function NodeForm({
   const [optional, setOptional] = useState(node?.optional ?? false);
   const [score, setScore] = useState(String(node?.score ?? 1));
   const [estMinutes, setEstMinutes] = useState(String(node?.est_minutes ?? 30));
-  const [focus, setFocus] = useState<GoalNode["focus"]>(node?.focus ?? "medium");
+  const [focus, setFocus] = useState<Focus>(node?.focus ?? "medium");
   const [tags, setTags] = useState(node?.tags.join(", ") ?? "");
 
   const slug = node?.slug ?? typedSlug ?? slugFromTitle(title);
@@ -185,29 +176,12 @@ export function NodeForm({
 
       <div className="space-y-2">
         <Label id="node-focus-label">Focus</Label>
-        <ToggleGroup
-          aria-labelledby="node-focus-label"
-          className="w-full rounded-lg bg-muted p-1"
-          type="single"
-          spacing={1}
+        <SegmentedControl
+          labelId="node-focus-label"
+          options={FOCUS_OPTIONS}
           value={focus}
-          onValueChange={(value) => {
-            // Radix sends an empty value when the selected button is clicked again.
-            if (value) setFocus(value as GoalNode["focus"]);
-          }}
-        >
-          {FOCUS_LEVELS.map((level) => (
-            <ToggleGroupItem
-              key={level.value}
-              className={FOCUS_SEGMENT_CLASSES}
-              style={{ "--level": level.color } as React.CSSProperties}
-              value={level.value}
-            >
-              <span className="size-2 rounded-full bg-(--level)" />
-              {level.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          onChange={setFocus}
+        />
       </div>
 
       <FormField id="node-tags" label="Tags (comma-separated)">

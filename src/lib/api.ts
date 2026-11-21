@@ -12,6 +12,8 @@ export type GoalFields = Omit<Goal, "id" | "archived">;
 
 export type NodeStatus = "locked" | "open" | "in_progress" | "done" | "abandoned";
 
+export type Focus = "low" | "medium" | "deep";
+
 export type GoalNode = {
   id: string;
   slug: string;
@@ -24,7 +26,7 @@ export type GoalNode = {
   score: number;
   required_open_score: number | null;
   est_minutes: number;
-  focus: "low" | "medium" | "deep";
+  focus: Focus;
   tags: string[];
   status: NodeStatus;
   abandon_count: number;
@@ -73,6 +75,19 @@ export type GoalTree = {
   goal: Goal;
   nodes: GoalNode[];
   prerequisites: Prerequisite[];
+};
+
+export type PickerCard = {
+  node: GoalNode;
+  goal: Goal;
+  // Why it was suggested, e.g. "neglected 5 days" or "unlocks 2".
+  reasons: string[];
+};
+
+// suggestion_id identifies this picker call, so starting a card can be linked back to it.
+export type PickerResult = {
+  suggestion_id: string;
+  items: PickerCard[];
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -140,6 +155,18 @@ export function completeNode(nodeId: string): Promise<GoalNode> {
 
 export function deleteNode(nodeId: string): Promise<void> {
   return request(`/nodes/${nodeId}`, "DELETE");
+}
+
+export function pick(
+  focus: Focus,
+  minutesAvailable: number,
+  avoidGoalIds: string[],
+): Promise<PickerResult> {
+  return request("/picker", "POST", {
+    focus,
+    minutes_available: minutesAvailable,
+    avoid_goal_ids: avoidGoalIds,
+  });
 }
 
 export function addPrerequisite(nodeId: string, prerequisiteNodeId: string): Promise<Prerequisite> {
