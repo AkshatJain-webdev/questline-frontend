@@ -182,10 +182,6 @@ export function updateNode(nodeId: string, changes: NodeChanges): Promise<GoalNo
   return request(`/nodes/${nodeId}`, "PATCH", changes);
 }
 
-export function completeNode(nodeId: string): Promise<GoalNode> {
-  return request(`/nodes/${nodeId}/complete`, "POST");
-}
-
 export function deleteNode(nodeId: string): Promise<void> {
   return request(`/nodes/${nodeId}`, "DELETE");
 }
@@ -223,6 +219,10 @@ export function endWorkSession(
   finish: WorkSessionFinish,
 ): Promise<WorkSession> {
   return request(`/work-sessions/${workSessionId}/end`, "POST", finish);
+}
+
+export function logWorkSession(nodeId: string, finish: WorkSessionFinish): Promise<WorkSession> {
+  return request("/work-sessions/log", "POST", { node_id: nodeId, ...finish });
 }
 
 export function addPrerequisite(nodeId: string, prerequisiteNodeId: string): Promise<Prerequisite> {

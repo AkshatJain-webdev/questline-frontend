@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { ErrorText } from "@/components/ErrorText";
+import { FinishWorkForm } from "@/components/FinishWorkForm";
 import { NodeForm, NodeFormValues } from "@/components/NodeForm";
 import { PrerequisiteSection } from "@/components/PrerequisiteSection";
 import {
@@ -26,13 +27,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  completeNode,
   deleteNode,
   Goal,
   GoalNode,
+  logWorkSession,
   NodeChanges,
   Prerequisite,
   updateNode,
+  WorkSessionFinish,
 } from "@/lib/api";
 
 // Save sends only what the user actually changed.
@@ -111,6 +113,7 @@ function NodeDrawerBody({
   onClose: () => void;
 }) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isLoggingTime, setIsLoggingTime] = useState(false);
   const queryClient = useQueryClient();
 
   // One change can cascade through many statuses, across goals.
@@ -124,9 +127,12 @@ function NodeDrawerBody({
     mutationFn: (changes: NodeChanges) => updateNode(node.id, changes),
     onSuccess: refreshTreesAndClose,
   });
-  const markDone = useMutation({
-    mutationFn: () => completeNode(node.id),
-    onSuccess: refreshTreesAndClose,
+  const logTime = useMutation({
+    mutationFn: (finish: WorkSessionFinish) => logWorkSession(node.id, finish),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["picker"] });
+      refreshTreesAndClose();
+    },
   });
   const remove = useMutation({
     mutationFn: () => deleteNode(node.id),
@@ -138,72 +144,85 @@ function NodeDrawerBody({
       <SheetHeader>
         <SheetTitle>{node.title}</SheetTitle>
         <SheetDescription>
-          {node.slug} · {node.status.replace("_", " ")} · abandoned {node.abandon_count} times
+          {node.slug} · {node.status.replace("_", " ")} · {node.consumed_minutes} min spent ·
+          abandoned {node.abandon_count} times
         </SheetDescription>
       </SheetHeader>
 
-      <div className="space-y-6 px-4 pb-4">
-        <NodeForm
-          node={node}
-          treeNodes={treeNodes}
-          isSaving={save.isPending}
-          errorMessage={save.error?.message}
-          onSubmit={(values) => save.mutate(changedFields(node, values))}
-          onCancel={onClose}
-        />
+      {isLoggingTime ? (
+        <div className="space-y-4 px-4 pb-4">
+          <h3 className="font-medium">Log time</h3>
+          <FinishWorkForm
+            node={node}
+            initialMinutes=""
+            cancelLabel="Cancel"
+            isSaving={logTime.isPending}
+            errorMessage={logTime.error?.message}
+            onSubmit={(finish) => logTime.mutate(finish)}
+            onCancel={() => setIsLoggingTime(false)}
+          />
+        </div>
+      ) : (
+        <div className="space-y-6 px-4 pb-4">
+          <NodeForm
+            node={node}
+            treeNodes={treeNodes}
+            isSaving={save.isPending}
+            errorMessage={save.error?.message}
+            onSubmit={(values) => save.mutate(changedFields(node, values))}
+            onCancel={onClose}
+          />
 
-        <PrerequisiteSection
-          node={node}
-          prerequisites={prerequisites}
-          allNodes={allNodes}
-          goals={goals}
-        />
+          <PrerequisiteSection
+            node={node}
+            prerequisites={prerequisites}
+            allNodes={allNodes}
+            goals={goals}
+          />
 
-        <div className="space-y-2 border-t pt-4">
-          <ErrorText message={markDone.error?.message} />
-          <div className="flex justify-between">
-            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">Delete</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this node?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    &ldquo;{node.title}&rdquo; will be removed. This can&apos;t be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <ErrorText message={remove.error?.message} />
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep node</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    disabled={remove.isPending}
-                    onClick={(event) => {
-                      // Stays open until the delete finishes, so a refusal can be shown here.
-                      event.preventDefault();
-                      remove.mutate();
-                    }}
-                  >
-                    Delete node
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+          <div className="border-t pt-4">
+            <div className="flex justify-between">
+              <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive">Delete</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete this node?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      &ldquo;{node.title}&rdquo; will be removed. This can&apos;t be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <ErrorText message={remove.error?.message} />
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Keep node</AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      disabled={remove.isPending}
+                      onClick={(event) => {
+                        // Stays open until the delete finishes, so a refusal can be shown here.
+                        event.preventDefault();
+                        remove.mutate();
+                      }}
+                    >
+                      Delete node
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
 
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => onAddChild(node.id)}>
-                Add child
-              </Button>
-              {node.status === "open" && (
-                <Button disabled={markDone.isPending} onClick={() => markDone.mutate()}>
-                  Mark done
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => onAddChild(node.id)}>
+                  Add child
                 </Button>
-              )}
+                {node.status === "open" && (
+                  <Button onClick={() => setIsLoggingTime(true)}>Log time</Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

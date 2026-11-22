@@ -65,6 +65,10 @@ export function NodeForm({
   const [tags, setTags] = useState(node?.tags.join(", ") ?? "");
 
   const slug = node?.slug ?? typedSlug ?? slugFromTitle(title);
+  // The backend refuses estimate changes once work has begun, so the time drift stays meaningful.
+  const isEstimateLocked =
+    node !== undefined &&
+    (node.status === "in_progress" || node.status === "done" || node.consumed_minutes > 0);
 
   function submitValues() {
     onSubmit({
@@ -156,9 +160,13 @@ export function NodeForm({
             type="number"
             min={0}
             required
+            disabled={isEstimateLocked}
             value={estMinutes}
             onChange={(event) => setEstMinutes(event.target.value)}
           />
+          {isEstimateLocked && (
+            <p className="text-xs text-muted-foreground">Locked once work has begun.</p>
+          )}
         </FormField>
 
         <FormField id="node-score" label="Score">

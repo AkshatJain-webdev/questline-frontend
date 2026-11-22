@@ -9,9 +9,9 @@ export type SegmentOption<Value extends string> = {
   color?: string;
 };
 
-// Each segment sets --level to its own colour.
+// Each segment sets --level to its own colour. Labels wrap rather than spill out on narrow screens.
 const SEGMENT_CLASSES =
-  "min-w-0 flex-1 shrink rounded-md text-muted-foreground hover:bg-background/60 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-(--level) data-[state=on]:shadow-sm data-[state=on]:ring-1 data-[state=on]:ring-(--level)/40 data-[state=on]:hover:bg-background data-[state=on]:hover:text-(--level)";
+  "h-auto min-h-8 min-w-0 flex-1 shrink rounded-md py-1 leading-tight whitespace-normal text-muted-foreground hover:bg-background/60 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-(--level) data-[state=on]:shadow-sm data-[state=on]:ring-1 data-[state=on]:ring-(--level)/40 data-[state=on]:hover:bg-background data-[state=on]:hover:text-(--level)";
 
 export function SegmentedControl<Value extends string>({
   labelId,
