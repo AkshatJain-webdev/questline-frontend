@@ -178,5 +178,11 @@
     }
   html {
     @apply font-sans;
+    /* Keeps the scrollbar's space reserved, so pages don't shift sideways when it appears. */
+    scrollbar-gutter: stable;
+    }
+  /* Dialogs' scroll lock adds a scrollbar-wide margin; the reserved gutter already covers it. */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
     }
 }
