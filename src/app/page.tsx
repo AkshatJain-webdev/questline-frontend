@@ -1,9 +1,10 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Shuffle, Sparkles } from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
 
+import { BestPickBadge } from "@/components/BestPickBadge";
 import { ErrorText } from "@/components/ErrorText";
 import { GoalColorDot } from "@/components/GoalColorDot";
 import { SegmentedControl, SegmentOption } from "@/components/SegmentedControl";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Focus, pick, startWorkSession } from "@/lib/api";
+import { Focus, Goal, pick, startWorkSession } from "@/lib/api";
 import { FOCUS_OPTIONS } from "@/lib/focus";
 
 const MINUTES_OPTIONS: SegmentOption<string>[] = ["15", "30", "60", "90", "180"].map(
@@ -22,9 +23,8 @@ const MINUTES_OPTIONS: SegmentOption<string>[] = ["15", "30", "60", "90", "180"]
 export default function TodayPage() {
   const [focus, setFocus] = useState<Focus>("medium");
   const [minutes, setMinutes] = useState("60");
-  // Goals skipped with "I'm bored of this", until focus or minutes change.
+  // Goals skipped from their cards, until focus or minutes change.
   const [avoidGoalIds, setAvoidGoalIds] = useState<string[]>([]);
-  const [showTopCardOnly, setShowTopCardOnly] = useState(false);
 
   const suggestions = useQuery({
     queryKey: ["picker", focus, minutes, avoidGoalIds],
@@ -49,25 +49,21 @@ export default function TodayPage() {
   });
 
   const items = suggestions.data?.items ?? [];
-  const visibleItems = showTopCardOnly ? items.slice(0, 1) : items;
   const canUseCards = items.length > 0 && !suggestions.isFetching;
   const canStart = canUseCards && !start.isPending && !start.isSuccess;
 
   function changeFocus(newFocus: Focus) {
     setFocus(newFocus);
     setAvoidGoalIds([]);
-    setShowTopCardOnly(false);
   }
 
   function changeMinutes(newMinutes: string) {
     setMinutes(newMinutes);
     setAvoidGoalIds([]);
-    setShowTopCardOnly(false);
   }
 
-  function skipTopCardGoal() {
-    setAvoidGoalIds([...avoidGoalIds, items[0].goal.id]);
-    setShowTopCardOnly(false);
+  function skipGoal(goal: Goal) {
+    setAvoidGoalIds([...avoidGoalIds, goal.id]);
   }
 
   return (
@@ -93,23 +89,6 @@ export default function TodayPage() {
             onChange={changeMinutes}
           />
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {showTopCardOnly ? (
-          <Button variant="outline" onClick={() => setShowTopCardOnly(false)}>
-            Show all
-          </Button>
-        ) : (
-          <Button disabled={!canUseCards} onClick={() => setShowTopCardOnly(true)}>
-            <Sparkles />
-            Pick for me
-          </Button>
-        )}
-        <Button variant="outline" disabled={!canUseCards} onClick={skipTopCardGoal}>
-          <Shuffle />
-          I&apos;m bored of this
-        </Button>
       </div>
 
       {avoidGoalIds.length > 0 && (
@@ -141,48 +120,68 @@ export default function TodayPage() {
       )}
 
       <ul className={`space-y-3 ${suggestions.isFetching ? "opacity-60" : ""}`}>
-        {visibleItems.map(({ node, goal, reasons }) => (
-          <li key={node.id}>
-            <Card className="gap-3 p-4">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <GoalColorDot color={goal.color} />
-                <span className="truncate">{goal.title}</span>
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <p className="font-medium">{node.title}</p>
-                  <p className="flex items-center gap-1.5 text-muted-foreground">
-                    <span
-                      className="size-2 rounded-full"
-                      style={{ backgroundColor: `var(--focus-${node.focus})` }}
+        {items.map((card, index) => {
+          const { node, goal, reasons } = card;
+          return (
+            <li key={node.id}>
+              <Card className={`gap-3 p-4 ${index === 0 ? "ring-2 ring-primary" : ""}`}>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <GoalColorDot color={goal.color} />
+                  <span className="truncate">{goal.title}</span>
+                  {index === 0 && (
+                    <BestPickBadge
+                      card={card}
+                      nextCard={items[1]}
+                      candidateCount={suggestions.data!.candidate_count}
                     />
-                    {node.est_minutes} min
-                  </p>
+                  )}
                 </div>
-                <Button
-                  disabled={!canStart}
-                  onClick={() =>
-                    start.mutate({
-                      nodeId: node.id,
-                      suggestionId: suggestions.data!.suggestion_id,
-                    })
-                  }
-                >
-                  Start
-                </Button>
-              </div>
-              {reasons.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {reasons.map((reason) => (
-                    <Badge key={reason} variant="secondary">
-                      {reason}
-                    </Badge>
-                  ))}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-medium">{node.title}</p>
+                    <p className="flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: `var(--focus-${node.focus})` }}
+                      />
+                      {node.est_minutes} min
+                    </p>
+                  </div>
+                  <Button
+                    disabled={!canStart}
+                    onClick={() =>
+                      start.mutate({
+                        nodeId: node.id,
+                        suggestionId: suggestions.data!.suggestion_id,
+                      })
+                    }
+                  >
+                    Start
+                  </Button>
                 </div>
-              )}
-            </Card>
-          </li>
-        ))}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {reasons.map((reason) => (
+                      <Badge key={reason} variant="secondary">
+                        {reason}
+                      </Badge>
+                    ))}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 text-muted-foreground"
+                    disabled={!canUseCards}
+                    onClick={() => skipGoal(goal)}
+                  >
+                    <X />
+                    Skip goal
+                  </Button>
+                </div>
+              </Card>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

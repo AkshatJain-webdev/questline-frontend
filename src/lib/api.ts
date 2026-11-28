@@ -81,16 +81,27 @@ export type GoalTree = {
   prerequisites: Prerequisite[];
 };
 
+// The numbers behind a card's score; goal_days_idle is capped at 7.
+export type ScoreBreakdown = {
+  score: number;
+  goal_days_idle: number;
+  goal_minutes_last_week: number;
+  nodes_brought_closer: number;
+};
+
 export type PickerCard = {
   node: GoalNode;
   goal: Goal;
   // Why it was suggested, e.g. "neglected 5 days" or "unlocks 2".
   reasons: string[];
+  score_breakdown: ScoreBreakdown;
 };
 
 // suggestion_id identifies this picker call, so starting a card can be linked back to it.
 export type PickerResult = {
   suggestion_id: string;
+  // How many nodes fit the focus and minutes, before cards were chosen.
+  candidate_count: number;
   items: PickerCard[];
 };
 
