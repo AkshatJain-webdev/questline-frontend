@@ -134,6 +134,57 @@ export type WorkSessionFinish = {
   time_drift_reason: TimeDriftReason | null;
 };
 
+// Goals and nodes created in the same changeset are referred to by keys like "$n1";
+// anywhere else an op points at one, the value is an existing id or such a key.
+export type CreateGoalOperation = { op: "create_goal"; key: string } & GoalFields;
+
+export type CreateNodeOperation = {
+  op: "create_node";
+  key: string;
+  goal: string;
+  parent: string | null;
+  slug: string;
+  title: string;
+  description: string;
+  done_criteria: string;
+  optional: boolean;
+  score: number;
+  est_minutes: number;
+  focus: Focus;
+  tags: string[];
+  required_open_score: number | null;
+};
+
+export type UpdateNodeOperation = { op: "update_node"; node: string; changes: NodeChanges };
+
+export type PrerequisiteOperation = {
+  op: "add_prerequisite" | "remove_prerequisite";
+  node: string;
+  prerequisite_node: string;
+};
+
+export type ArchiveNodeOperation = { op: "archive_node"; node: string };
+
+export type ChangesetOperation =
+  | CreateGoalOperation
+  | CreateNodeOperation
+  | UpdateNodeOperation
+  | PrerequisiteOperation
+  | ArchiveNodeOperation;
+
+export type ChangesetStatus = "pending" | "accepted" | "rejected";
+
+// A batch of roadmap changes, applied all at once or not at all.
+export type Changeset = {
+  id: string;
+  source: "user" | "mcp" | "llm";
+  summary: string;
+  ops: ChangesetOperation[];
+  status: ChangesetStatus;
+  created_at: string;
+  decided_at: string | null;
+};
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not set");
@@ -150,7 +201,7 @@ async function request<ResponseBody>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
-    // Unhandled errors have no JSON body, and FastAPI's own validation errors send detail as a list.
+    // Unhandled errors have no JSON body.
     const errorBody = await response.json().catch(() => null);
     const detail = errorBody?.detail;
     throw new Error(
@@ -248,4 +299,13 @@ export function removePrerequisite(nodeId: string, prerequisiteNodeId: string): 
     `/prerequisites?node_id=${nodeId}&prerequisite_node_id=${prerequisiteNodeId}`,
     "DELETE",
   );
+}
+
+export function listChangesets(): Promise<Changeset[]> {
+  return request("/changesets");
+}
+
+// The body comes from an imported file, so the backend checks its shape.
+export function createChangeset(body: unknown): Promise<Changeset> {
+  return request("/changesets", "POST", body);
 }
