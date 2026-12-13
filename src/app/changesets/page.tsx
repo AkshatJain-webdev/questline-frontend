@@ -2,35 +2,29 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
+import { ChangesetMeta } from "@/components/ChangesetMeta";
 import { ErrorText } from "@/components/ErrorText";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Changeset, createChangeset, listChangesets } from "@/lib/api";
 
-const SOURCE_LABELS: Record<Changeset["source"], string> = {
-  user: "You",
-  mcp: "Agent",
-  llm: "AI",
-};
-
 function ChangesetCard({ changeset }: { changeset: Changeset }) {
-  const changeCount = changeset.ops.length;
-  const createdAt = new Date(changeset.created_at).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
   return (
-    <Card className="flex-row items-center gap-3 p-4">
+    <Card className="relative flex-row items-center gap-3 p-4 transition-colors hover:bg-accent">
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{changeset.summary}</p>
-        <p className="text-sm text-muted-foreground">
-          {SOURCE_LABELS[changeset.source]} · {changeCount}{" "}
-          {changeCount === 1 ? "change" : "changes"} · {createdAt}
-        </p>
+        {/* The ::after layer stretches this link over the whole card. */}
+        <Link
+          className="font-medium after:absolute after:inset-0"
+          href={`/changesets/${changeset.id}`}
+        >
+          {changeset.summary}
+        </Link>
+        <ChangesetMeta changeset={changeset} />
       </div>
       {changeset.status === "accepted" && <Badge variant="secondary">Accepted</Badge>}
       {changeset.status === "rejected" && <Badge variant="outline">Rejected</Badge>}
@@ -41,6 +35,7 @@ function ChangesetCard({ changeset }: { changeset: Changeset }) {
 export default function ChangesetsPage() {
   const changesets = useQuery({ queryKey: ["changesets"], queryFn: listChangesets });
   const fileInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   const queryClient = useQueryClient();
   const importRoadmap = useMutation({
@@ -53,7 +48,10 @@ export default function ChangesetsPage() {
       }
       return createChangeset(body);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["changesets"] }),
+    onSuccess: (changeset) => {
+      queryClient.invalidateQueries({ queryKey: ["changesets"] });
+      router.push(`/changesets/${changeset.id}`);
+    },
   });
 
   const pending = changesets.data?.filter((changeset) => changeset.status === "pending") ?? [];

@@ -309,3 +309,15 @@ export function listChangesets(): Promise<Changeset[]> {
 export function createChangeset(body: unknown): Promise<Changeset> {
   return request("/changesets", "POST", body);
 }
+
+export function getChangeset(changesetId: string): Promise<Changeset> {
+  return request(`/changesets/${changesetId}`);
+}
+
+export function acceptChangeset(changesetId: string): Promise<Changeset> {
+  return request(`/changesets/${changesetId}/accept`, "POST");
+}
+
+export function rejectChangeset(changesetId: string): Promise<Changeset> {
+  return request(`/changesets/${changesetId}/reject`, "POST");
+}
