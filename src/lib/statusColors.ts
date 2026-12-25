@@ -5,5 +5,5 @@ export const STATUS_COLORS: Record<NodeStatus, string> = {
   open: "var(--status-open)",
   in_progress: "var(--status-in-progress)",
   done: "var(--status-done)",
-  abandoned: "var(--status-locked)",
+  archived: "var(--status-locked)",
 };

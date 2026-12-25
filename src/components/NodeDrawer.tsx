@@ -212,9 +212,12 @@ function NodeDrawerBody({
               </AlertDialog>
 
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => onAddChild(node.id)}>
-                  Add child
-                </Button>
+                {/* Archiving needs every child archived first, so it can't gain a new one. */}
+                {node.status !== "archived" && (
+                  <Button variant="outline" onClick={() => onAddChild(node.id)}>
+                    Add child
+                  </Button>
+                )}
                 {node.status === "open" && (
                   <Button onClick={() => setIsLoggingTime(true)}>Log time</Button>
                 )}

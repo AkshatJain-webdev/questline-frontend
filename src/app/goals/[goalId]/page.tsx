@@ -1,7 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Plus } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Download, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -11,7 +11,7 @@ import { AddNodeSheet } from "@/components/AddNodeSheet";
 import { GoalColorDot } from "@/components/GoalColorDot";
 import { NodeDrawer } from "@/components/NodeDrawer";
 import { Button } from "@/components/ui/button";
-import { getGoalTree, listGoals, listNodes } from "@/lib/api";
+import { exportGoal, getGoalTree, listGoals, listNodes } from "@/lib/api";
 
 // React Flow only runs in the browser.
 const GoalTreeView = dynamic(
@@ -27,7 +27,25 @@ export default function GoalTreePage() {
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  const errorMessage = tree.error?.message ?? allNodes.error?.message ?? goals.error?.message;
+  const exportRoadmap = useMutation({
+    mutationFn: () => exportGoal(goalId),
+    onSuccess: (exported) => {
+      const goalTitle = tree.data?.goal.title ?? "goal";
+      const fileName = `questline-${goalTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+      const file = new Blob([JSON.stringify(exported, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    },
+  });
+
+  const errorMessage =
+    tree.error?.message ??
+    allNodes.error?.message ??
+    goals.error?.message ??
+    exportRoadmap.error?.message;
   const selectedNode = tree.data?.nodes.find((node) => node.id === selectedNodeId);
 
   const [isAddingNode, setIsAddingNode] = useState(false);
@@ -49,12 +67,23 @@ export default function GoalTreePage() {
           <>
             <GoalColorDot color={tree.data.goal.color} />
             <h1 className="font-semibold">{tree.data.goal.title}</h1>
-            {tree.data.nodes.length > 0 && (
-              <Button className="ml-auto" size="sm" onClick={() => startAddingNode(null)}>
-                <Plus />
-                Add node
+            <div className="ml-auto flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={exportRoadmap.isPending}
+                onClick={() => exportRoadmap.mutate()}
+              >
+                <Download />
+                Export
               </Button>
-            )}
+              {tree.data.nodes.length > 0 && (
+                <Button size="sm" onClick={() => startAddingNode(null)}>
+                  <Plus />
+                  Add node
+                </Button>
+              )}
+            </div>
           </>
         )}
       </div>

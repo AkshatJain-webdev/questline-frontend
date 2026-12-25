@@ -43,12 +43,14 @@ function BoxHandles() {
 
 function TreeBox({ data }: NodeProps<FlowNode<TreeBoxData, "treeBox">>) {
   const shapeClasses = data.rollupProgress ? "rounded-full px-5" : "rounded-lg px-3";
-  const outlineClasses = data.optional ? "border-dashed" : "border-solid";
+  const isArchived = data.status === "archived";
+  const outlineClasses = data.optional || isArchived ? "border-dashed" : "border-solid";
   const selectedClasses = data.isSelected ? "ring-2 ring-primary ring-offset-2" : "";
+  const archivedClasses = isArchived ? "opacity-50" : "";
 
   return (
     <div
-      className={`w-60 cursor-pointer border-2 border-(--status) bg-(--status)/10 py-2 ring-offset-background ${shapeClasses} ${outlineClasses} ${selectedClasses}`}
+      className={`w-60 cursor-pointer border-2 border-(--status) bg-(--status)/10 py-2 ring-offset-background ${shapeClasses} ${outlineClasses} ${selectedClasses} ${archivedClasses}`}
       style={{ "--status": STATUS_COLORS[data.status] } as React.CSSProperties}
     >
       <BoxHandles />
@@ -73,7 +75,9 @@ function OtherGoalBox({ data }: NodeProps<FlowNode<OtherGoalBoxData, "otherGoalB
 const NODE_TYPES = { treeBox: TreeBox, otherGoalBox: OtherGoalBox };
 
 function isRollup(node: GoalNode, nodes: GoalNode[]): boolean {
-  return nodes.some((child) => child.parent_id === node.id && !child.optional);
+  return nodes.some(
+    (child) => child.parent_id === node.id && !child.optional && child.status !== "archived",
+  );
 }
 
 function rollupProgress(node: GoalNode, tree: GoalTree, nodesById: Map<string, GoalNode>): string {

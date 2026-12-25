@@ -10,7 +10,7 @@ export type Goal = {
 
 export type GoalFields = Omit<Goal, "id" | "archived">;
 
-export type NodeStatus = "locked" | "open" | "in_progress" | "done" | "abandoned";
+export type NodeStatus = "locked" | "open" | "in_progress" | "done" | "archived";
 
 export type Focus = "low" | "medium" | "deep";
 
@@ -299,6 +299,11 @@ export function removePrerequisite(nodeId: string, prerequisiteNodeId: string): 
     `/prerequisites?node_id=${nodeId}&prerequisite_node_id=${prerequisiteNodeId}`,
     "DELETE",
   );
+}
+
+// The goal's roadmap as a changeset body, ready to import elsewhere.
+export function exportGoal(goalId: string): Promise<unknown> {
+  return request(`/goals/${goalId}/export`);
 }
 
 export function listChangesets(): Promise<Changeset[]> {
