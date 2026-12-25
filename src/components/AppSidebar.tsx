@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Compass, GitPullRequestArrow, Sun, Target } from "lucide-react";
+import { Compass, GitPullRequestArrow, LogOut, Sun, Target } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import {
@@ -18,7 +19,12 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { listChangesets } from "@/lib/api";
+import { hasApiToken, listChangesets, logOut } from "@/lib/api";
+
+// The token only changes with a full page load, so there's nothing to listen for.
+function subscribeToNothing() {
+  return () => {};
+}
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -26,6 +32,7 @@ export function AppSidebar() {
   const changesets = useQuery({ queryKey: ["changesets"], queryFn: listChangesets });
   const pendingCount =
     changesets.data?.filter((changeset) => changeset.status === "pending").length ?? 0;
+  const isLoggedIn = useSyncExternalStore(subscribeToNothing, hasApiToken, () => false);
 
   return (
     <Sidebar collapsible="icon">
@@ -81,6 +88,16 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
+        {isLoggedIn && (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Log out" onClick={logOut}>
+                <LogOut />
+                <span>Log out</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
         <ThemeSwitcher />
       </SidebarFooter>
     </Sidebar>

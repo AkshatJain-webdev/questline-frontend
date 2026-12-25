@@ -190,16 +190,51 @@ if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not set");
 }
 
+// Kept in the browser; the backend asks for it only when its API_TOKEN is set.
+const API_TOKEN_KEY = "api-token";
+
+export function hasApiToken(): boolean {
+  return localStorage.getItem(API_TOKEN_KEY) !== null;
+}
+
+// Checks the token against the backend before keeping it.
+export async function logIn(apiToken: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/goals`, {
+    headers: { Authorization: `Bearer ${apiToken}` },
+  });
+  if (!response.ok) {
+    throw new Error(
+      response.status === 401
+        ? "That token isn't right"
+        : `Request failed with status ${response.status}`,
+    );
+  }
+  localStorage.setItem(API_TOKEN_KEY, apiToken);
+}
+
+export function logOut() {
+  localStorage.removeItem(API_TOKEN_KEY);
+  // A full page load, so no cached data or running queries outlive the token.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/login");
+}
+
 async function request<ResponseBody>(
   path: string,
   method: string = "GET",
   body?: unknown,
 ): Promise<ResponseBody> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const apiToken = localStorage.getItem(API_TOKEN_KEY);
+  if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
   const response = await fetch(`${API_URL}/api${path}`, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  // No token yet, or a stale one: the backend's API_TOKEN is set and doesn't match.
+  if (response.status === 401) logOut();
   if (!response.ok) {
     // Unhandled errors have no JSON body.
     const errorBody = await response.json().catch(() => null);
