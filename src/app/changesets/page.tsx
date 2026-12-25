@@ -59,7 +59,7 @@ export default function ChangesetsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl p-6">
-      <div className="mb-6 flex items-center justify-between gap-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Changesets</h1>
         <Button disabled={importRoadmap.isPending} onClick={() => fileInput.current?.click()}>
           <Upload />
@@ -78,6 +78,17 @@ export default function ChangesetsPage() {
           }}
         />
       </div>
+      <p className="mb-6 text-sm text-muted-foreground">
+        An imported roadmap waits here for review before anything changes. Start from the{" "}
+        <a
+          className="text-primary underline-offset-4 hover:underline"
+          href="/questline-roadmap-template.json"
+          download
+        >
+          template
+        </a>
+        , or export a goal to see its file.
+      </p>
       {importRoadmap.isError && (
         <div className="mb-4">
           <ErrorText message={importRoadmap.error.message} />
@@ -87,9 +98,7 @@ export default function ChangesetsPage() {
       {changesets.isPending && <p className="text-muted-foreground">Loading changesets...</p>}
       {changesets.isError && <p className="text-destructive">{changesets.error.message}</p>}
       {changesets.data?.length === 0 && (
-        <p className="text-muted-foreground">
-          Nothing to review. Import a roadmap file to add one.
-        </p>
+        <p className="text-muted-foreground">Nothing to review.</p>
       )}
 
       {pending.length > 0 && (
