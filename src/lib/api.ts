@@ -185,6 +185,21 @@ export type Changeset = {
   decided_at: string | null;
 };
 
+// The saved Claude key itself never leaves the backend; only its last characters do.
+export type UserSettings = {
+  has_anthropic_api_key: boolean;
+  anthropic_api_key_hint: string | null;
+  llm_model: string;
+  llm_monthly_cap_usd: number;
+  llm_spend_this_month_usd: number;
+};
+
+// anthropic_api_key null removes the saved key.
+export type UserSettingsUpdate = {
+  anthropic_api_key?: string | null;
+  llm_monthly_cap_usd?: number;
+};
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not set");
@@ -360,4 +375,12 @@ export function acceptChangeset(changesetId: string): Promise<Changeset> {
 
 export function rejectChangeset(changesetId: string): Promise<Changeset> {
   return request(`/changesets/${changesetId}/reject`, "POST");
+}
+
+export function getUserSettings(): Promise<UserSettings> {
+  return request("/settings");
+}
+
+export function updateUserSettings(changes: UserSettingsUpdate): Promise<UserSettings> {
+  return request("/settings", "PATCH", changes);
 }
