@@ -73,6 +73,12 @@ export function BestPickBadge({
             Time-of-day fit {breakdown.bandit_sample.toFixed(2)}: a random draw that learns from
             what you start and finish at this time of day (0.5 is neutral)
           </li>
+          {breakdown.best_hours_factor !== 1 && (
+            <li>
+              Best hours ×{breakdown.best_hours_factor.toFixed(2)}: how often you finish{" "}
+              {card.node.focus}-focus nodes at this time of day, compared with your best time
+            </li>
+          )}
           {breakdown.nodes_brought_closer > 0 && (
             <li>
               Finishing it brings {breakdown.nodes_brought_closer} locked{" "}

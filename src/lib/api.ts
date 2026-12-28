@@ -88,6 +88,8 @@ export type ScoreBreakdown = {
   score: number;
   // Draw from what the app has learned about this kind of node at this time of day; 0.5 is neutral.
   bandit_sample: number;
+  // 0.8 to 1.2: how often nodes of this focus get finished at this time of day; 1.0 is neutral.
+  best_hours_factor: number;
   goal_days_idle: number;
   goal_minutes_last_week: number;
   nodes_brought_closer: number;
