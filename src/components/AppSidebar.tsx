@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  Briefcase,
   ChartColumn,
   Compass,
   GitPullRequestArrow,
@@ -96,6 +97,18 @@ export function AppSidebar() {
                 <Link href="/stats" onClick={() => setOpenMobile(false)}>
                   <ChartColumn />
                   <span>Stats</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith("/interviews")}
+                tooltip="Interviews"
+              >
+                <Link href="/interviews" onClick={() => setOpenMobile(false)}>
+                  <Briefcase />
+                  <span>Interviews</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

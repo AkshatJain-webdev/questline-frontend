@@ -1,20 +1,10 @@
 import { ReadinessBar } from "@/components/ReadinessBar";
 import { GoalForecast, GoalOverview } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 
 const NEGLECTED_MIN_DAYS = 3;
 // The backend stops counting idle days here.
 const MAX_IDLE_DAYS = 7;
-
-// The date is a day on the user's calendar, so it's read in local time.
-function formatDate(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00`);
-  const isThisYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: isThisYear ? undefined : "numeric",
-  });
-}
 
 function formatProbability(probability: number): string {
   const percent = Math.round(probability * 100);
@@ -44,14 +34,17 @@ function ReadyDates({ forecast }: { forecast: GoalForecast }) {
 
 function ForecastText({ forecast }: { forecast: GoalForecast }) {
   const isWorkLeft = forecast.remaining_minutes > 0;
+  const deadline = forecast.interview_company
+    ? `${forecast.interview_company} interview`
+    : "target";
   return (
     <div className="text-sm">
       <ReadyDates forecast={forecast} />
       {forecast.target_date !== null && forecast.probability_by_target !== null && (
         <p>
           {isWorkLeft
-            ? `Chance by your target, ${formatDate(forecast.target_date)}: ${formatProbability(forecast.probability_by_target)}`
-            : `Target ${formatDate(forecast.target_date)}`}
+            ? `Chance by your ${deadline}, ${formatDate(forecast.target_date)}: ${formatProbability(forecast.probability_by_target)}`
+            : `Your ${deadline} is ${formatDate(forecast.target_date)}`}
         </p>
       )}
       {isWorkLeft && !forecast.uses_own_pace && (

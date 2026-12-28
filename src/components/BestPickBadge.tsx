@@ -79,6 +79,12 @@ export function BestPickBadge({
               {card.node.focus}-focus nodes at this time of day, compared with your best time
             </li>
           )}
+          {breakdown.interview_boost > 0 && (
+            <li>
+              Interview ×{(1 + breakdown.interview_boost).toFixed(2)}: it matches a job description,
+              and the boost grows as the date nears
+            </li>
+          )}
           {breakdown.nodes_brought_closer > 0 && (
             <li>
               Finishing it brings {breakdown.nodes_brought_closer} locked{" "}

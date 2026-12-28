@@ -90,6 +90,8 @@ export type ScoreBreakdown = {
   bandit_sample: number;
   // 0.8 to 1.2: how often nodes of this focus get finished at this time of day; 1.0 is neutral.
   best_hours_factor: number;
+  // 0 to 1: how much an upcoming interview needs this node; 0 without one.
+  interview_boost: number;
   goal_days_idle: number;
   goal_minutes_last_week: number;
   nodes_brought_closer: number;
@@ -287,7 +289,10 @@ export type GoalForecast = {
   // Half and 80% of the simulations finish by these dates; null when over two years away.
   median_date: string | null;
   date_80_percent: string | null;
+  // The goal's own target, or else the next interview that needs one of its nodes.
   target_date: string | null;
+  // Set when target_date is an interview.
+  interview_company: string | null;
   // 0 to 1; null without a target date.
   probability_by_target: number | null;
   // False while there's under a week of history, so the pace is assumed.
@@ -308,6 +313,25 @@ export type StatsOverview = {
   }[];
   best_hours_min_sessions: number;
   nodes_to_split: GoalNode[];
+};
+
+export type Interview = {
+  id: string;
+  company: string;
+  round_date: string;
+  jd_text: string;
+  // Best match first; match is 0 to 1.
+  matches: { node_id: string; match: number; reason: string }[];
+  // The app's tag and title matching, or the user's assistant over MCP.
+  matched_by: "heuristic" | "assistant";
+  created_at: string;
+};
+
+export type InterviewFields = Pick<Interview, "company" | "round_date" | "jd_text">;
+
+export type InterviewDetail = {
+  interview: Interview;
+  matched_nodes: { node: GoalNode; goal: Goal; match: number; reason: string }[];
 };
 
 export type DueReview = {
@@ -573,6 +597,27 @@ export function getConsistency(): Promise<Consistency> {
 
 export function getStatsOverview(): Promise<StatsOverview> {
   return request("/stats/overview");
+}
+
+// Upcoming first, soonest at the top; then past ones.
+export function listInterviews(): Promise<Interview[]> {
+  return request("/interviews");
+}
+
+export function getInterview(interviewId: string): Promise<InterviewDetail> {
+  return request(`/interviews/${interviewId}`);
+}
+
+export function createInterview(fields: InterviewFields): Promise<Interview> {
+  return request("/interviews", "POST", fields);
+}
+
+export function updateInterview(interviewId: string, fields: InterviewFields): Promise<Interview> {
+  return request(`/interviews/${interviewId}`, "PATCH", fields);
+}
+
+export function deleteInterview(interviewId: string): Promise<void> {
+  return request(`/interviews/${interviewId}`, "DELETE");
 }
 
 // Only goals that still have a boss node to finish.
