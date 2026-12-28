@@ -34,9 +34,8 @@ export type GoalNode = {
   abandon_count: number;
   consumed_minutes: number;
   time_drift_reason: TimeDriftReason | null;
-  // The test this node needs passed before it's done, and when that happened.
-  test_id: string | null;
-  test_passed_at: string | null;
+  // A test this node must pass before it's done; passed_at stays null until then.
+  required_test: { knowledge_test_id: string; passed_at: string | null } | null;
 };
 
 export type NewNode = Pick<
@@ -67,7 +66,6 @@ export type NodeChanges = Partial<
     | "focus"
     | "tags"
     | "required_open_score"
-    | "test_id"
   >
 >;
 
@@ -122,8 +120,8 @@ export type WorkSession = {
   note: string;
   focus_at_start: Focus | null;
   suggestion_id: string | null;
-  timer_started_at: string | null;
-  timer_ended_at: string | null;
+  // Only set when the timer was used.
+  timer: { started_at: string; ended_at: string | null } | null;
 };
 
 export type ActiveWorkSession = {
@@ -235,10 +233,9 @@ export type Attempt = {
   id: string;
   knowledge_test_id: string;
   results: QuestionResult[];
-  score: number | null;
-  passed: boolean | null;
   submitted_at: string;
-  graded_at: string | null;
+  // Set once every answer has a grade; score is 0 to 100.
+  grade: { score: number; passed: boolean; graded_at: string } | null;
   grading_error: string | null;
 };
 
@@ -363,6 +360,10 @@ export function updateNode(nodeId: string, changes: NodeChanges): Promise<GoalNo
   return request(`/nodes/${nodeId}`, "PATCH", changes);
 }
 
+export function removeRequiredTest(nodeId: string): Promise<GoalNode> {
+  return request(`/nodes/${nodeId}/required-test`, "DELETE");
+}
+
 export function deleteNode(nodeId: string): Promise<void> {
   return request(`/nodes/${nodeId}`, "DELETE");
 }
@@ -479,7 +480,7 @@ export function getAttempt(attemptId: string): Promise<AttemptDetail> {
 }
 
 export function needsTestPass(node: GoalNode): boolean {
-  return node.test_id !== null && node.test_passed_at === null;
+  return node.required_test !== null && node.required_test.passed_at === null;
 }
 
 // Finished nodes due for review, most overdue first.

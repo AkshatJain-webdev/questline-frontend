@@ -58,7 +58,7 @@ function RunningWorkSession({ activeWorkSession }: { activeWorkSession: ActiveWo
   const queryClient = useQueryClient();
   const router = useRouter();
   // Worked out from the stored start time, so the clock survives a reload.
-  const startedAt = Date.parse(workSession.timer_started_at ?? "");
+  const startedAt = Date.parse(workSession.timer?.started_at ?? "");
   const [now, setNow] = useState(() => Date.now());
   // Set when End is pressed; the clock stops and the finish form opens.
   const [timerMinutes, setTimerMinutes] = useState<number | null>(null);

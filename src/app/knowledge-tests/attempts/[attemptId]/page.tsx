@@ -33,7 +33,7 @@ function ScoreLabel({ score }: { score: number | null }) {
 
 function Summary({ attemptDetail }: { attemptDetail: AttemptDetail }) {
   const { attempt, knowledge_test: knowledgeTest } = attemptDetail;
-  if (attempt.graded_at === null) {
+  if (attempt.grade === null) {
     const waiting = attempt.results.filter((result) => result.score === null).length;
     return (
       <div className="space-y-2">
@@ -51,8 +51,8 @@ function Summary({ attemptDetail }: { attemptDetail: AttemptDetail }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">{attempt.score}%</h1>
-        {attempt.passed ? (
+        <h1 className="text-2xl font-semibold">{attempt.grade.score}%</h1>
+        {attempt.grade.passed ? (
           <Badge variant="secondary">Passed</Badge>
         ) : (
           <Badge variant="outline">Not passed</Badge>
@@ -76,7 +76,7 @@ export default function AttemptPage() {
     queryKey: ["attempts", attemptId],
     queryFn: () => getAttempt(attemptId),
     refetchInterval: (query) =>
-      query.state.data?.attempt.graded_at === null ? WAITING_REFRESH_MS : false,
+      query.state.data?.attempt.grade === null ? WAITING_REFRESH_MS : false,
   });
   const retake = useMutation({
     mutationFn: (rootNodeId: string) => startKnowledgeTest(rootNodeId),

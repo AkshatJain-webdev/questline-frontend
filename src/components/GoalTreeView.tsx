@@ -128,7 +128,7 @@ function buildFlowElements(
       estMinutes: node.est_minutes,
       optional: node.optional,
       rollupProgress: isRollup(node, tree.nodes) ? rollupProgress(node, tree, nodesById) : null,
-      requiresTest: node.test_id !== null,
+      requiresTest: node.required_test !== null,
       isSelected: node.id === selectedNodeId,
     },
   }));

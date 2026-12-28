@@ -106,7 +106,7 @@ export function FinishWorkForm({
             This node can be done once its test is passed.{" "}
             <Link
               className="text-primary underline-offset-4 hover:underline"
-              href={`/knowledge-tests/${node.test_id}`}
+              href={`/knowledge-tests/${node.required_test?.knowledge_test_id}`}
             >
               Take the test
             </Link>

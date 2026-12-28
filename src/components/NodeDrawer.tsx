@@ -35,6 +35,7 @@ import {
   needsTestPass,
   NodeChanges,
   Prerequisite,
+  removeRequiredTest,
   startKnowledgeTest,
   updateNode,
   WorkSessionFinish,
@@ -151,7 +152,7 @@ function NodeDrawerBody({
     },
   });
   const removeTestRequirement = useMutation({
-    mutationFn: () => updateNode(node.id, { test_id: null }),
+    mutationFn: () => removeRequiredTest(node.id),
     onSuccess: refreshTreesAndClose,
   });
   const canRequireTest = node.status !== "done" && node.status !== "archived";
@@ -205,14 +206,18 @@ function NodeDrawerBody({
                 {hasChildren
                   ? "Questions on the nodes under this one."
                   : "Questions on this node's done criteria."}
-                {node.test_id !== null &&
+                {node.required_test !== null &&
                   (needsTestPass(node)
                     ? " It needs a passed test before it's done."
                     : " Its required test is passed.")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {needsTestPass(node) && (
-                  <Button onClick={() => router.push(`/knowledge-tests/${node.test_id}`)}>
+                  <Button
+                    onClick={() =>
+                      router.push(`/knowledge-tests/${node.required_test?.knowledge_test_id}`)
+                    }
+                  >
                     Take the required test
                   </Button>
                 )}
@@ -223,7 +228,7 @@ function NodeDrawerBody({
                 >
                   {startTest.isPending ? "Preparing..." : "Take a test"}
                 </Button>
-                {node.test_id === null && canRequireTest && (
+                {node.required_test === null && canRequireTest && (
                   <Button
                     variant="outline"
                     disabled={startTest.isPending}
