@@ -94,6 +94,8 @@ export type ScoreBreakdown = {
 export type PickerCard = {
   node: GoalNode;
   goal: Goal;
+  // The estimate scaled by how long the user usually takes on this kind of node.
+  calibrated_minutes: number;
   // Why it was suggested, e.g. "neglected 5 days" or "unlocks 2".
   reasons: string[];
   score_breakdown: ScoreBreakdown;

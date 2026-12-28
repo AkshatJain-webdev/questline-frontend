@@ -190,7 +190,10 @@ export default function TodayPage() {
                         className="size-2 rounded-full"
                         style={{ backgroundColor: `var(--focus-${node.focus})` }}
                       />
-                      {node.est_minutes} min
+                      {card.calibrated_minutes} min
+                      {card.calibrated_minutes !== node.est_minutes && (
+                        <span>(estimate {node.est_minutes})</span>
+                      )}
                     </p>
                   </div>
                   <Button
