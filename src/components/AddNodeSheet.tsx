@@ -32,7 +32,7 @@ export function AddNodeSheet({
         if (!open) onClose();
       }}
     >
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <AddNodeBody
           goalId={goalId}
           parentId={parentId}

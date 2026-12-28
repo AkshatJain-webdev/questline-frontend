@@ -81,7 +81,7 @@ export function NodeDrawer({
         if (!isOpen) onClose();
       }}
     >
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         {/* Keyed so the form and its errors start fresh for each node. */}
         {node && (
           <NodeDrawerBody
