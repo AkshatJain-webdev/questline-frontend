@@ -1,7 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Compass, GitPullRequestArrow, LogOut, Settings, Sun, Target } from "lucide-react";
+import {
+  ChartColumn,
+  Compass,
+  GitPullRequestArrow,
+  LogOut,
+  Settings,
+  Sun,
+  Target,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
@@ -82,6 +90,14 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuButton>
               {pendingCount > 0 && <SidebarMenuBadge>{pendingCount}</SidebarMenuBadge>}
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={pathname === "/stats"} tooltip="Stats">
+                <Link href="/stats" onClick={() => setOpenMobile(false)}>
+                  <ChartColumn />
+                  <span>Stats</span>
+                </Link>
+              </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>

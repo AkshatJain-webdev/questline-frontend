@@ -11,7 +11,7 @@ import { AddNodeSheet } from "@/components/AddNodeSheet";
 import { GoalColorDot } from "@/components/GoalColorDot";
 import { NodeDrawer } from "@/components/NodeDrawer";
 import { Button } from "@/components/ui/button";
-import { exportGoal, getGoalTree, listGoals, listNodes } from "@/lib/api";
+import { exportGoal, getGoalTree, getStatsOverview, listGoals, listNodes } from "@/lib/api";
 
 // React Flow only runs in the browser.
 const GoalTreeView = dynamic(
@@ -24,6 +24,10 @@ export default function GoalTreePage() {
   const tree = useQuery({ queryKey: ["tree", goalId], queryFn: () => getGoalTree(goalId) });
   const allNodes = useQuery({ queryKey: ["nodes"], queryFn: listNodes });
   const goals = useQuery({ queryKey: ["goals"], queryFn: listGoals });
+  const stats = useQuery({ queryKey: ["stats"], queryFn: getStatsOverview });
+  const calibration = stats.data?.goals.find(
+    (goalStats) => goalStats.goal.id === goalId,
+  )?.calibration_multiplier;
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
@@ -67,6 +71,12 @@ export default function GoalTreePage() {
           <>
             <GoalColorDot color={tree.data.goal.color} />
             <h1 className="font-semibold">{tree.data.goal.title}</h1>
+            {/* Only worth saying when you're noticeably off your estimates. */}
+            {calibration != null && Math.abs(calibration - 1) >= 0.1 && (
+              <span className="hidden text-sm text-muted-foreground sm:inline">
+                You usually take {calibration.toFixed(1)}× your estimate here
+              </span>
+            )}
             <div className="ml-auto flex gap-2">
               <Button
                 variant="outline"

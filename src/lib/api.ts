@@ -258,6 +258,33 @@ export type Consistency = {
   score: number;
 };
 
+export type HourBucket = "morning" | "afternoon" | "evening" | "night";
+
+export type GoalReadiness = {
+  // 0 to 100; null when the goal has no required nodes.
+  readiness: number | null;
+  coverage: number;
+  mastery: number;
+  // Held at 60 until the goal's top-level required tests are passed.
+  capped: boolean;
+};
+
+export type StatsOverview = {
+  consistency: Consistency;
+  goals: { goal: Goal; readiness: GoalReadiness | null; calibration_multiplier: number | null }[];
+  calibration: { goal_title: string; focus: Focus; multiplier: number; finished_nodes: number }[];
+  estimate_accuracy: { finished_nodes: number; estimate_off: number };
+  best_hours: {
+    focus: Focus;
+    hour_bucket: HourBucket;
+    sessions: number;
+    completion_rate: number | null;
+    factor: number;
+  }[];
+  best_hours_min_sessions: number;
+  nodes_to_split: GoalNode[];
+};
+
 export type DueReview = {
   node: GoalNode;
   review_state: { due_at: string; last_review_at: string | null };
@@ -513,4 +540,13 @@ export function startReviewTest(): Promise<KnowledgeTestDetail> {
 
 export function getConsistency(): Promise<Consistency> {
   return request("/stats/consistency");
+}
+
+export function getStatsOverview(): Promise<StatsOverview> {
+  return request("/stats/overview");
+}
+
+// Claude, with the user's saved key, proposes smaller children as a pending changeset.
+export function proposeSplit(nodeId: string): Promise<Changeset> {
+  return request(`/nodes/${nodeId}/split-proposal`, "POST", {});
 }
