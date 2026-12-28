@@ -86,6 +86,7 @@ export default function AttemptPage() {
 
   if (attempt.isPending) return <p className="p-6 text-muted-foreground">Loading result...</p>;
   if (attempt.isError) return <p className="p-6 text-destructive">{attempt.error.message}</p>;
+  const rootNodeId = attempt.data.knowledge_test.root_node_id;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 p-6">
@@ -120,16 +121,18 @@ export default function AttemptPage() {
           </li>
         ))}
       </ul>
-      <div className="space-y-2">
-        <Button
-          variant="outline"
-          disabled={retake.isPending}
-          onClick={() => retake.mutate(attempt.data.knowledge_test.root_node_id)}
-        >
-          Take another test
-        </Button>
-        <ErrorText message={retake.error?.message} />
-      </div>
+      {rootNodeId !== null && (
+        <div className="space-y-2">
+          <Button
+            variant="outline"
+            disabled={retake.isPending}
+            onClick={() => retake.mutate(rootNodeId)}
+          >
+            Take another test
+          </Button>
+          <ErrorText message={retake.error?.message} />
+        </div>
+      )}
     </div>
   );
 }

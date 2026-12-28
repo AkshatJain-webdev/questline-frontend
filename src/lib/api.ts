@@ -209,7 +209,9 @@ export type Question = TestQuestion & {
 
 export type KnowledgeTest = {
   id: string;
-  root_node_id: string;
+  scope: "node" | "review";
+  // Null for a review test.
+  root_node_id: string | null;
   node_ids: string[];
   question_ids: string[];
   pass_mark: number;
@@ -245,6 +247,11 @@ export type AttemptDetail = {
   knowledge_test: KnowledgeTest;
   questions: { question: Question; node_title: string; result: QuestionResult }[];
   weakest_nodes: { id: string; slug: string; title: string }[];
+};
+
+export type DueReview = {
+  node: GoalNode;
+  review_state: { due_at: string; last_review_at: string | null };
 };
 
 // The saved Claude key itself never leaves the backend; only its last characters do.
@@ -473,4 +480,14 @@ export function getAttempt(attemptId: string): Promise<AttemptDetail> {
 
 export function needsTestPass(node: GoalNode): boolean {
   return node.test_id !== null && node.test_passed_at === null;
+}
+
+// Finished nodes due for review, most overdue first.
+export function listDueReviews(): Promise<DueReview[]> {
+  return request("/reviews/due");
+}
+
+// Two questions on each of up to five due nodes.
+export function startReviewTest(): Promise<KnowledgeTestDetail> {
+  return request("/knowledge-tests/review", "POST", {});
 }

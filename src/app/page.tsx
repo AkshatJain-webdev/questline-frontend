@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BestPickBadge } from "@/components/BestPickBadge";
@@ -13,12 +14,56 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Focus, Goal, pick, startWorkSession } from "@/lib/api";
+import {
+  Focus,
+  Goal,
+  listDueReviews,
+  pick,
+  startReviewTest,
+  startWorkSession,
+} from "@/lib/api";
 import { FOCUS_OPTIONS } from "@/lib/focus";
 
 const MINUTES_OPTIONS: SegmentOption<string>[] = ["15", "30", "60", "90", "180"].map(
   (minutes) => ({ value: minutes, label: `${minutes}m` }),
 );
+
+const REVIEW_TITLES_SHOWN = 3;
+
+function ReviewsDue() {
+  const router = useRouter();
+  const dueReviews = useQuery({ queryKey: ["reviews-due"], queryFn: listDueReviews });
+  const startReview = useMutation({
+    mutationFn: startReviewTest,
+    onSuccess: (knowledgeTest) =>
+      router.push(`/knowledge-tests/${knowledgeTest.knowledge_test.id}`),
+  });
+
+  const due = dueReviews.data ?? [];
+  if (due.length === 0) return null;
+  const titles = due.slice(0, REVIEW_TITLES_SHOWN).map((dueReview) => dueReview.node.title);
+  const more = due.length - titles.length;
+
+  return (
+    <Card className="gap-3 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">
+            {due.length} {due.length === 1 ? "review" : "reviews"} due
+          </p>
+          <p className="truncate text-sm text-muted-foreground">
+            {titles.join(", ")}
+            {more > 0 && ` and ${more} more`}
+          </p>
+        </div>
+        <Button disabled={startReview.isPending} onClick={() => startReview.mutate()}>
+          {startReview.isPending ? "Preparing..." : "Start review"}
+        </Button>
+      </div>
+      <ErrorText message={startReview.error?.message} />
+    </Card>
+  );
+}
 
 export default function TodayPage() {
   const [focus, setFocus] = useState<Focus>("medium");
@@ -69,6 +114,7 @@ export default function TodayPage() {
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">Today</h1>
+      <ReviewsDue />
 
       <div className="space-y-4">
         <div className="space-y-2">
