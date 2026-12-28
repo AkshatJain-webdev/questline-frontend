@@ -69,6 +69,10 @@ export function BestPickBadge({
               {breakdown.goal_minutes_last_week} of {goal.weekly_min_minutes} weekly minutes done
             </li>
           )}
+          <li>
+            Time-of-day fit {breakdown.bandit_sample.toFixed(2)}: a random draw that learns from
+            what you start and finish at this time of day (0.5 is neutral)
+          </li>
           {breakdown.nodes_brought_closer > 0 && (
             <li>
               Finishing it brings {breakdown.nodes_brought_closer} locked{" "}

@@ -86,6 +86,8 @@ export type GoalTree = {
 // The numbers behind a card's score; goal_days_idle is capped at 7.
 export type ScoreBreakdown = {
   score: number;
+  // Draw from what the app has learned about this kind of node at this time of day; 0.5 is neutral.
+  bandit_sample: number;
   goal_days_idle: number;
   goal_minutes_last_week: number;
   nodes_brought_closer: number;
@@ -307,7 +309,10 @@ async function request<ResponseBody>(
   method: string = "GET",
   body?: unknown,
 ): Promise<ResponseBody> {
-  const headers: Record<string, string> = {};
+  // Lets the backend tell the time of day on this device, e.g. 330 in India.
+  const headers: Record<string, string> = {
+    "X-UTC-Offset-Minutes": String(-new Date().getTimezoneOffset()),
+  };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const apiToken = localStorage.getItem(API_TOKEN_KEY);
   if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
@@ -370,15 +375,18 @@ export function deleteNode(nodeId: string): Promise<void> {
   return request(`/nodes/${nodeId}`, "DELETE");
 }
 
+// skippedSuggestionId: the earlier suggestion whose best pick was just skipped, if it was.
 export function pick(
   focus: Focus,
   minutesAvailable: number,
   avoidGoalIds: string[],
+  skippedSuggestionId: string | null,
 ): Promise<PickerResult> {
   return request("/picker", "POST", {
     focus,
     minutes_available: minutesAvailable,
     avoid_goal_ids: avoidGoalIds,
+    skipped_suggestion_id: skippedSuggestionId,
   });
 }
 

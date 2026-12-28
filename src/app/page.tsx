@@ -70,10 +70,12 @@ export default function TodayPage() {
   const [minutes, setMinutes] = useState("60");
   // Goals skipped from their cards, until focus or minutes change.
   const [avoidGoalIds, setAvoidGoalIds] = useState<string[]>([]);
+  // Tells the picker the best pick was passed over, so it learns from that once.
+  const [skippedSuggestionId, setSkippedSuggestionId] = useState<string | null>(null);
 
   const suggestions = useQuery({
     queryKey: ["picker", focus, minutes, avoidGoalIds],
-    queryFn: () => pick(focus, Number(minutes), avoidGoalIds),
+    queryFn: () => pick(focus, Number(minutes), avoidGoalIds, skippedSuggestionId),
     // Every call is logged as a Suggestion, so refetch only when the inputs change or the page reopens.
     staleTime: Infinity,
     gcTime: 0,
@@ -107,7 +109,8 @@ export default function TodayPage() {
     setAvoidGoalIds([]);
   }
 
-  function skipGoal(goal: Goal) {
+  function skipGoal(goal: Goal, isBestPick: boolean) {
+    setSkippedSuggestionId(isBestPick ? (suggestions.data?.suggestion_id ?? null) : null);
     setAvoidGoalIds([...avoidGoalIds, goal.id]);
   }
 
@@ -221,7 +224,7 @@ export default function TodayPage() {
                     size="sm"
                     className="shrink-0 text-muted-foreground"
                     disabled={!canUseCards}
-                    onClick={() => skipGoal(goal)}
+                    onClick={() => skipGoal(goal, index === 0)}
                   >
                     <X />
                     Skip goal
