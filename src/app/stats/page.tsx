@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { ErrorText } from "@/components/ErrorText";
 import { GoalColorDot } from "@/components/GoalColorDot";
+import { ReadinessBar } from "@/components/ReadinessBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -47,22 +48,7 @@ function ReadinessCard({ goals }: { goals: StatsOverview["goals"] }) {
                 <span className="min-w-0 flex-1 truncate">{goal.title}</span>
                 <span className="font-medium tabular-nums">{readiness!.readiness}</span>
               </div>
-              <div
-                className="h-2 rounded-full bg-primary/15"
-                title={`Done ${Math.round(readiness!.coverage * 100)}%, tested mastery ${Math.round(
-                  readiness!.mastery * 100,
-                )}%`}
-              >
-                <div
-                  className="h-2 rounded-full bg-primary"
-                  style={{ width: `${readiness!.readiness}%` }}
-                />
-              </div>
-              {readiness!.capped && (
-                <p className="text-xs text-muted-foreground">
-                  Held at 60 until its required test is passed.
-                </p>
-              )}
+              <ReadinessBar readiness={readiness!} />
             </li>
           ))}
         </ul>

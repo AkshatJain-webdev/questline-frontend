@@ -269,6 +269,31 @@ export type GoalReadiness = {
   capped: boolean;
 };
 
+// A goal with its recent activity; days_idle is capped at 7, archived nodes aren't counted.
+export type GoalOverview = {
+  goal: Goal;
+  days_idle: number;
+  minutes_last_week: number;
+  open_nodes: number;
+  done_nodes: number;
+  total_nodes: number;
+  readiness: GoalReadiness | null;
+};
+
+// When the goal's boss nodes are likely to be done, from simulating the user's recent pace.
+export type GoalForecast = {
+  goal_id: string;
+  remaining_minutes: number;
+  // Half and 80% of the simulations finish by these dates; null when over two years away.
+  median_date: string | null;
+  date_80_percent: string | null;
+  target_date: string | null;
+  // 0 to 1; null without a target date.
+  probability_by_target: number | null;
+  // False while there's under a week of history, so the pace is assumed.
+  uses_own_pace: boolean;
+};
+
 export type StatsOverview = {
   consistency: Consistency;
   goals: { goal: Goal; readiness: GoalReadiness | null; calibration_multiplier: number | null }[];
@@ -372,6 +397,10 @@ async function request<ResponseBody>(
 
 export function listGoals(): Promise<Goal[]> {
   return request("/goals");
+}
+
+export function getGoalsOverview(): Promise<GoalOverview[]> {
+  return request("/goals/overview");
 }
 
 export function createGoal(fields: GoalFields): Promise<Goal> {
@@ -544,6 +573,11 @@ export function getConsistency(): Promise<Consistency> {
 
 export function getStatsOverview(): Promise<StatsOverview> {
   return request("/stats/overview");
+}
+
+// Only goals that still have a boss node to finish.
+export function listForecasts(): Promise<GoalForecast[]> {
+  return request("/stats/forecast");
 }
 
 // Claude, with the user's saved key, proposes smaller children as a pending changeset.

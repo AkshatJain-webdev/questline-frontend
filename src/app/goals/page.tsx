@@ -8,6 +8,7 @@ import { useState } from "react";
 import { ErrorText } from "@/components/ErrorText";
 import { GoalColorDot } from "@/components/GoalColorDot";
 import { GoalForm } from "@/components/GoalForm";
+import { GoalProgress } from "@/components/GoalProgress";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,12 +28,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { deleteGoal, Goal, listGoals } from "@/lib/api";
+import { deleteGoal, getGoalsOverview, Goal, listForecasts } from "@/lib/api";
 
 const ACTION_ICON_CLASSES = "text-primary hover:bg-primary/10 hover:text-primary";
 
 export default function GoalsPage() {
-  const goals = useQuery({ queryKey: ["goals"], queryFn: listGoals });
+  // Under "goals", so editing or deleting a goal refreshes both.
+  const overviews = useQuery({ queryKey: ["goals", "overview"], queryFn: getGoalsOverview });
+  const forecasts = useQuery({ queryKey: ["goals", "forecast"], queryFn: listForecasts });
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | undefined>();
   const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
@@ -59,8 +62,8 @@ export default function GoalsPage() {
     removeGoal.reset();
   }
 
-  const activeGoalsFirst = [...(goals.data ?? [])].sort(
-    (first, second) => Number(first.archived) - Number(second.archived),
+  const activeGoalsFirst = [...(overviews.data ?? [])].sort(
+    (first, second) => Number(first.goal.archived) - Number(second.goal.archived),
   );
 
   return (
@@ -73,55 +76,66 @@ export default function GoalsPage() {
         </Button>
       </div>
 
-      {goals.isPending && <p className="text-muted-foreground">Loading goals...</p>}
-      {goals.isError && <p className="text-destructive">{goals.error.message}</p>}
-      {goals.data?.length === 0 && <p className="text-muted-foreground">No goals yet.</p>}
+      {overviews.isPending && <p className="text-muted-foreground">Loading goals...</p>}
+      {overviews.isError && <p className="text-destructive">{overviews.error.message}</p>}
+      {overviews.data?.length === 0 && <p className="text-muted-foreground">No goals yet.</p>}
+      <ErrorText message={forecasts.error?.message} />
+      {activeGoalsFirst.length > 0 && forecasts.data?.length === 0 && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          To see when a goal is likely to be ready, require a test on its closing node.
+        </p>
+      )}
 
-      <ul className="space-y-2">
-        {activeGoalsFirst.map((goal) => (
-          <li key={goal.id}>
-            <Card
-              className={`relative flex-row items-center gap-3 p-4 transition-colors hover:bg-accent ${
-                goal.archived ? "opacity-50" : ""
-              }`}
-            >
-              <GoalColorDot color={goal.color} />
-              {/* The ::after layer stretches this link over the whole card. */}
-              <Link
-                className="flex-1 font-medium after:absolute after:inset-0"
-                href={`/goals/${goal.id}`}
+      <ul className="space-y-3">
+        {activeGoalsFirst.map((overview) => {
+          const { goal } = overview;
+          return (
+            <li key={goal.id}>
+              <Card
+                className={`relative gap-2 p-4 transition-colors hover:bg-accent ${
+                  goal.archived ? "opacity-50" : ""
+                }`}
               >
-                {goal.title}
-              </Link>
-              <span className="text-sm text-muted-foreground">
-                {goal.weekly_min_minutes} min/week
-              </span>
-              {goal.target_date && (
-                <span className="text-sm text-muted-foreground">by {goal.target_date}</span>
-              )}
-              <div className="relative z-10 flex items-center">
-                <Button
-                  className={ACTION_ICON_CLASSES}
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Edit ${goal.title}`}
-                  onClick={() => openForm(goal)}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  className={ACTION_ICON_CLASSES}
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${goal.title}`}
-                  onClick={() => setGoalToDelete(goal)}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            </Card>
-          </li>
-        ))}
+                <div className="flex items-center gap-3">
+                  <GoalColorDot color={goal.color} />
+                  {/* The ::after layer stretches this link over the whole card. */}
+                  <Link
+                    className="min-w-0 flex-1 font-medium after:absolute after:inset-0"
+                    href={`/goals/${goal.id}`}
+                  >
+                    {goal.title}
+                  </Link>
+                  <div className="relative z-10 flex items-center">
+                    <Button
+                      className={ACTION_ICON_CLASSES}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Edit ${goal.title}`}
+                      onClick={() => openForm(goal)}
+                    >
+                      <Pencil />
+                    </Button>
+                    <Button
+                      className={ACTION_ICON_CLASSES}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Delete ${goal.title}`}
+                      onClick={() => setGoalToDelete(goal)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </div>
+                {!goal.archived && (
+                  <GoalProgress
+                    overview={overview}
+                    forecast={forecasts.data?.find((forecast) => forecast.goal_id === goal.id)}
+                  />
+                )}
+              </Card>
+            </li>
+          );
+        })}
       </ul>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
