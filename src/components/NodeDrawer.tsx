@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ErrorText } from "@/components/ErrorText";
+import { EvidenceSection } from "@/components/EvidenceSection";
 import { FinishWorkForm } from "@/components/FinishWorkForm";
 import { NodeForm, NodeFormValues } from "@/components/NodeForm";
 import { PrerequisiteSection } from "@/components/PrerequisiteSection";
@@ -252,6 +253,8 @@ function NodeDrawerBody({
               />
             </section>
           )}
+
+          <EvidenceSection nodeId={node.id} />
 
           <div className="border-t pt-4">
             <div className="flex justify-between">

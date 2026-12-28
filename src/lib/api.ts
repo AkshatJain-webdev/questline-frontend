@@ -339,6 +339,20 @@ export type DueReview = {
   review_state: { due_at: string; last_review_at: string | null };
 };
 
+export type EvidenceKind = "commit" | "url" | "note" | "test";
+
+export type Evidence = {
+  id: string;
+  node_id: string;
+  kind: EvidenceKind;
+  url: string | null;
+  // The note, the link's label, the commit's first line or the test's result.
+  text: string;
+  // Only set for a test.
+  attempt_id: string | null;
+  created_at: string;
+};
+
 // The saved Claude key itself never leaves the backend; only its last characters do.
 export type UserSettings = {
   has_anthropic_api_key: boolean;
@@ -618,6 +632,20 @@ export function updateInterview(interviewId: string, fields: InterviewFields): P
 
 export function deleteInterview(interviewId: string): Promise<void> {
   return request(`/interviews/${interviewId}`, "DELETE");
+}
+
+// Newest first.
+export function listEvidence(nodeId: string): Promise<Evidence[]> {
+  return request(`/nodes/${nodeId}/evidence`);
+}
+
+// A link with text as its label, or a note when url is null.
+export function addEvidence(nodeId: string, url: string | null, text: string): Promise<Evidence> {
+  return request("/evidence", "POST", { node_id: nodeId, url, text });
+}
+
+export function deleteEvidence(evidenceId: string): Promise<void> {
+  return request(`/evidence/${evidenceId}`, "DELETE");
 }
 
 // Only goals that still have a boss node to finish.
