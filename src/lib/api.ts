@@ -185,6 +185,64 @@ export type Changeset = {
   decided_at: string | null;
 };
 
+export type QuestionType = "mcq" | "short" | "explain";
+
+// A question as the test taker sees it, without answers or rubric.
+export type TestQuestion = {
+  id: string;
+  node_id: string;
+  type: QuestionType;
+  prompt: string;
+  difficulty: number;
+  choices: string[] | null;
+};
+
+export type Question = TestQuestion & {
+  correct_choice: number | null;
+  accepted_answers: string[] | null;
+  rubric: string | null;
+};
+
+export type KnowledgeTest = {
+  id: string;
+  root_node_id: string;
+  node_ids: string[];
+  question_ids: string[];
+  pass_mark: number;
+  created_at: string;
+};
+
+export type KnowledgeTestDetail = {
+  knowledge_test: KnowledgeTest;
+  questions: TestQuestion[];
+};
+
+export type QuestionResult = {
+  question_id: string;
+  answer: string;
+  // 0 to 1; null while an explain answer waits for a grade.
+  score: number | null;
+  feedback: string;
+};
+
+export type Attempt = {
+  id: string;
+  knowledge_test_id: string;
+  results: QuestionResult[];
+  score: number | null;
+  passed: boolean | null;
+  submitted_at: string;
+  graded_at: string | null;
+  grading_error: string | null;
+};
+
+export type AttemptDetail = {
+  attempt: Attempt;
+  knowledge_test: KnowledgeTest;
+  questions: { question: Question; node_title: string; result: QuestionResult }[];
+  weakest_nodes: { id: string; slug: string; title: string }[];
+};
+
 // The saved Claude key itself never leaves the backend; only its last characters do.
 export type UserSettings = {
   has_anthropic_api_key: boolean;
@@ -383,4 +441,24 @@ export function getUserSettings(): Promise<UserSettings> {
 
 export function updateUserSettings(changes: UserSettingsUpdate): Promise<UserSettings> {
   return request("/settings", "PATCH", changes);
+}
+
+export function startKnowledgeTest(nodeId: string): Promise<KnowledgeTestDetail> {
+  return request("/knowledge-tests", "POST", { node_id: nodeId });
+}
+
+export function getKnowledgeTest(knowledgeTestId: string): Promise<KnowledgeTestDetail> {
+  return request(`/knowledge-tests/${knowledgeTestId}`);
+}
+
+// Answers by question id: the choice index for mcq, the text otherwise.
+export function submitAttempt(
+  knowledgeTestId: string,
+  answers: Record<string, string>,
+): Promise<AttemptDetail> {
+  return request(`/knowledge-tests/${knowledgeTestId}/attempts`, "POST", { answers });
+}
+
+export function getAttempt(attemptId: string): Promise<AttemptDetail> {
+  return request(`/knowledge-tests/attempts/${attemptId}`);
 }

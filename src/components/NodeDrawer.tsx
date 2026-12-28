@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ErrorText } from "@/components/ErrorText";
@@ -33,6 +34,7 @@ import {
   logWorkSession,
   NodeChanges,
   Prerequisite,
+  startKnowledgeTest,
   updateNode,
   WorkSessionFinish,
 } from "@/lib/api";
@@ -138,6 +140,13 @@ function NodeDrawerBody({
     mutationFn: () => deleteNode(node.id),
     onSuccess: refreshTreesAndClose,
   });
+  const router = useRouter();
+  const startTest = useMutation({
+    mutationFn: () => startKnowledgeTest(node.id),
+    onSuccess: (knowledgeTest) =>
+      router.push(`/knowledge-tests/${knowledgeTest.knowledge_test.id}`),
+  });
+  const hasChildren = treeNodes.some((treeNode) => treeNode.parent_id === node.id);
 
   return (
     <>
@@ -179,6 +188,25 @@ function NodeDrawerBody({
             allNodes={allNodes}
             goals={goals}
           />
+
+          {node.status !== "archived" && (
+            <section className="space-y-2 border-t pt-4">
+              <h3 className="font-medium">Test</h3>
+              <p className="text-sm text-muted-foreground">
+                {hasChildren
+                  ? "Questions on the nodes under this one."
+                  : "Questions on this node's done criteria."}
+              </p>
+              <Button
+                variant="outline"
+                disabled={startTest.isPending}
+                onClick={() => startTest.mutate()}
+              >
+                {startTest.isPending ? "Preparing..." : "Take a test"}
+              </Button>
+              <ErrorText message={startTest.error?.message} />
+            </section>
+          )}
 
           <div className="border-t pt-4">
             <div className="flex justify-between">
