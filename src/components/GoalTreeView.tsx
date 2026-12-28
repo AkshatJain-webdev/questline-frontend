@@ -13,6 +13,7 @@ import {
   ReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { ClipboardCheck } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Goal, GoalNode, GoalTree, NodeStatus } from "@/lib/api";
@@ -26,6 +27,7 @@ type TreeBoxData = {
   optional: boolean;
   // Only set on rollups, e.g. "2 of 3".
   rollupProgress: string | null;
+  requiresTest: boolean;
   isSelected: boolean;
 };
 
@@ -55,8 +57,15 @@ function TreeBox({ data }: NodeProps<FlowNode<TreeBoxData, "treeBox">>) {
     >
       <BoxHandles />
       <div className="truncate text-sm font-medium">{data.title}</div>
-      <div className="text-xs text-muted-foreground">
+      <div className="flex items-center gap-1 text-xs text-muted-foreground">
         {data.rollupProgress ?? `${data.estMinutes} min`}
+        {data.requiresTest && (
+          <>
+            <span>·</span>
+            <ClipboardCheck className="size-3" aria-hidden />
+            <span>test</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -119,6 +128,7 @@ function buildFlowElements(
       estMinutes: node.est_minutes,
       optional: node.optional,
       rollupProgress: isRollup(node, tree.nodes) ? rollupProgress(node, tree, nodesById) : null,
+      requiresTest: node.test_id !== null,
       isSelected: node.id === selectedNodeId,
     },
   }));

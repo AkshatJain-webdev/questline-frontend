@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { ErrorText } from "@/components/ErrorText";
@@ -9,7 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { GoalNode, TimeDriftReason, WorkSessionFinish, WorkSessionOutcome } from "@/lib/api";
+import {
+  GoalNode,
+  needsTestPass,
+  TimeDriftReason,
+  WorkSessionFinish,
+  WorkSessionOutcome,
+} from "@/lib/api";
 
 const OUTCOME_OPTIONS: SegmentOption<WorkSessionOutcome>[] = [
   { value: "done", label: "Done", color: "var(--status-done)" },
@@ -51,7 +58,13 @@ export function FinishWorkForm({
   onSubmit: (finish: WorkSessionFinish) => void;
   onCancel: () => void;
 }) {
-  const [outcome, setOutcome] = useState<WorkSessionOutcome>("done");
+  const isWaitingForTest = needsTestPass(node);
+  const outcomeOptions = isWaitingForTest
+    ? OUTCOME_OPTIONS.filter((option) => option.value !== "done")
+    : OUTCOME_OPTIONS;
+  const [outcome, setOutcome] = useState<WorkSessionOutcome>(
+    isWaitingForTest ? "partial" : "done",
+  );
   const [minutes, setMinutes] = useState(initialMinutes);
   const [note, setNote] = useState("");
   const [driftChoice, setDriftChoice] = useState<DriftChoice>("skip");
@@ -84,10 +97,21 @@ export function FinishWorkForm({
         <Label id="finish-outcome-label">How did it go?</Label>
         <SegmentedControl
           labelId="finish-outcome-label"
-          options={OUTCOME_OPTIONS}
+          options={outcomeOptions}
           value={outcome}
           onChange={setOutcome}
         />
+        {isWaitingForTest && (
+          <p className="text-sm text-muted-foreground">
+            This node can be done once its test is passed.{" "}
+            <Link
+              className="text-primary underline-offset-4 hover:underline"
+              href={`/knowledge-tests/${node.test_id}`}
+            >
+              Take the test
+            </Link>
+          </p>
+        )}
       </div>
 
       <FormField id="finish-minutes" label="Minutes">

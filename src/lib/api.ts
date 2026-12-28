@@ -34,6 +34,9 @@ export type GoalNode = {
   abandon_count: number;
   consumed_minutes: number;
   time_drift_reason: TimeDriftReason | null;
+  // The test this node needs passed before it's done, and when that happened.
+  test_id: string | null;
+  test_passed_at: string | null;
 };
 
 export type NewNode = Pick<
@@ -64,6 +67,7 @@ export type NodeChanges = Partial<
     | "focus"
     | "tags"
     | "required_open_score"
+    | "test_id"
   >
 >;
 
@@ -443,8 +447,12 @@ export function updateUserSettings(changes: UserSettingsUpdate): Promise<UserSet
   return request("/settings", "PATCH", changes);
 }
 
-export function startKnowledgeTest(nodeId: string): Promise<KnowledgeTestDetail> {
-  return request("/knowledge-tests", "POST", { node_id: nodeId });
+// isGate makes it the test the node must pass before it's done.
+export function startKnowledgeTest(
+  nodeId: string,
+  isGate: boolean = false,
+): Promise<KnowledgeTestDetail> {
+  return request("/knowledge-tests", "POST", { node_id: nodeId, is_gate: isGate });
 }
 
 export function getKnowledgeTest(knowledgeTestId: string): Promise<KnowledgeTestDetail> {
@@ -461,4 +469,8 @@ export function submitAttempt(
 
 export function getAttempt(attemptId: string): Promise<AttemptDetail> {
   return request(`/knowledge-tests/attempts/${attemptId}`);
+}
+
+export function needsTestPass(node: GoalNode): boolean {
+  return node.test_id !== null && node.test_passed_at === null;
 }

@@ -32,6 +32,7 @@ import {
   Goal,
   GoalNode,
   logWorkSession,
+  needsTestPass,
   NodeChanges,
   Prerequisite,
   startKnowledgeTest,
@@ -142,10 +143,18 @@ function NodeDrawerBody({
   });
   const router = useRouter();
   const startTest = useMutation({
-    mutationFn: () => startKnowledgeTest(node.id),
-    onSuccess: (knowledgeTest) =>
-      router.push(`/knowledge-tests/${knowledgeTest.knowledge_test.id}`),
+    mutationFn: (isGate: boolean) => startKnowledgeTest(node.id, isGate),
+    onSuccess: (knowledgeTest) => {
+      // Requiring a test changes the node, so the tree must show it.
+      queryClient.invalidateQueries({ queryKey: ["tree"] });
+      router.push(`/knowledge-tests/${knowledgeTest.knowledge_test.id}`);
+    },
   });
+  const removeTestRequirement = useMutation({
+    mutationFn: () => updateNode(node.id, { test_id: null }),
+    onSuccess: refreshTreesAndClose,
+  });
+  const canRequireTest = node.status !== "done" && node.status !== "archived";
   const hasChildren = treeNodes.some((treeNode) => treeNode.parent_id === node.id);
 
   return (
@@ -196,15 +205,46 @@ function NodeDrawerBody({
                 {hasChildren
                   ? "Questions on the nodes under this one."
                   : "Questions on this node's done criteria."}
+                {node.test_id !== null &&
+                  (needsTestPass(node)
+                    ? " It needs a passed test before it's done."
+                    : " Its required test is passed.")}
               </p>
-              <Button
-                variant="outline"
-                disabled={startTest.isPending}
-                onClick={() => startTest.mutate()}
-              >
-                {startTest.isPending ? "Preparing..." : "Take a test"}
-              </Button>
-              <ErrorText message={startTest.error?.message} />
+              <div className="flex flex-wrap gap-2">
+                {needsTestPass(node) && (
+                  <Button onClick={() => router.push(`/knowledge-tests/${node.test_id}`)}>
+                    Take the required test
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  disabled={startTest.isPending}
+                  onClick={() => startTest.mutate(false)}
+                >
+                  {startTest.isPending ? "Preparing..." : "Take a test"}
+                </Button>
+                {node.test_id === null && canRequireTest && (
+                  <Button
+                    variant="outline"
+                    disabled={startTest.isPending}
+                    onClick={() => startTest.mutate(true)}
+                  >
+                    Require a test
+                  </Button>
+                )}
+                {needsTestPass(node) && (
+                  <Button
+                    variant="outline"
+                    disabled={removeTestRequirement.isPending}
+                    onClick={() => removeTestRequirement.mutate()}
+                  >
+                    Stop requiring it
+                  </Button>
+                )}
+              </div>
+              <ErrorText
+                message={startTest.error?.message ?? removeTestRequirement.error?.message}
+              />
             </section>
           )}
 
