@@ -252,6 +252,12 @@ export type AttemptDetail = {
   weakest_nodes: { id: string; slug: string; title: string }[];
 };
 
+// The last 7 days on this device, oldest first; score is days worked out of 7, 0 to 1.
+export type Consistency = {
+  days: { date: string; worked: boolean }[];
+  score: number;
+};
+
 export type DueReview = {
   node: GoalNode;
   review_state: { due_at: string; last_review_at: string | null };
@@ -503,4 +509,8 @@ export function listDueReviews(): Promise<DueReview[]> {
 // Two questions on each of up to five due nodes.
 export function startReviewTest(): Promise<KnowledgeTestDetail> {
   return request("/knowledge-tests/review", "POST", {});
+}
+
+export function getConsistency(): Promise<Consistency> {
+  return request("/stats/consistency");
 }

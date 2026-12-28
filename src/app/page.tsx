@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Focus,
+  getConsistency,
   Goal,
   listDueReviews,
   pick,
@@ -23,10 +24,38 @@ import {
   startWorkSession,
 } from "@/lib/api";
 import { FOCUS_OPTIONS } from "@/lib/focus";
+import { cn } from "@/lib/utils";
 
 const MINUTES_OPTIONS: SegmentOption<string>[] = ["15", "30", "60", "90", "180"].map(
   (minutes) => ({ value: minutes, label: `${minutes}m` }),
 );
+
+// Days with any work done or partly done; no streaks, so a missed day costs nothing extra.
+function ConsistencyDots() {
+  const consistency = useQuery({ queryKey: ["consistency"], queryFn: getConsistency });
+  if (!consistency.data) return null;
+  const workedCount = consistency.data.days.filter((day) => day.worked).length;
+
+  return (
+    <div
+      className="flex items-center gap-2"
+      aria-label={`Worked ${workedCount} of the last 7 days`}
+    >
+      <div className="flex gap-1">
+        {consistency.data.days.map((day) => (
+          <span
+            key={day.date}
+            title={new Date(`${day.date}T00:00`).toLocaleDateString(undefined, {
+              weekday: "long",
+            })}
+            className={cn("size-2.5 rounded-full", day.worked ? "bg-primary" : "bg-muted-foreground/25")}
+          />
+        ))}
+      </div>
+      <span className="text-sm text-muted-foreground">{workedCount}/7</span>
+    </div>
+  );
+}
 
 const REVIEW_TITLES_SHOWN = 3;
 
@@ -76,7 +105,8 @@ export default function TodayPage() {
   const suggestions = useQuery({
     queryKey: ["picker", focus, minutes, avoidGoalIds],
     queryFn: () => pick(focus, Number(minutes), avoidGoalIds, skippedSuggestionId),
-    // Every call is logged as a Suggestion, so refetch only when the inputs change or the page reopens.
+    // Every call is logged as a Suggestion, so refetch only when the inputs change or the page
+    // reopens.
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -116,7 +146,10 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Today</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Today</h1>
+        <ConsistencyDots />
+      </div>
       <ReviewsDue />
 
       <div className="space-y-4">
