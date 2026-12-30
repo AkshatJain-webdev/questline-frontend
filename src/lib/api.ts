@@ -353,18 +353,44 @@ export type Evidence = {
   created_at: string;
 };
 
-// The saved Claude key itself never leaves the backend; only its last characters do.
+// Only Claude for now; the backend's catalog decides which providers and models there are.
+export type LlmProvider = "anthropic";
+
+export type LlmModel = {
+  id: string;
+  name: string;
+  description: string;
+  input_usd_per_million: number;
+  output_usd_per_million: number;
+};
+
+export type LlmProviderInfo = {
+  id: LlmProvider;
+  // What its models are known as, e.g. "Claude".
+  name: string;
+  company: string;
+  api_key_placeholder: string;
+  // Cheapest first.
+  models: LlmModel[];
+};
+
+// The saved API key itself never leaves the backend; only its last characters do.
 export type UserSettings = {
-  has_anthropic_api_key: boolean;
-  anthropic_api_key_hint: string | null;
+  llm_provider: LlmProvider;
   llm_model: string;
+  llm_providers: LlmProviderInfo[];
+  // For the current provider.
+  has_llm_api_key: boolean;
+  llm_api_key_hint: string | null;
   llm_monthly_cap_usd: number;
   llm_spend_this_month_usd: number;
 };
 
-// anthropic_api_key null removes the saved key.
+// llm_api_key null removes the current provider's key.
 export type UserSettingsUpdate = {
-  anthropic_api_key?: string | null;
+  llm_provider?: LlmProvider;
+  llm_model?: string;
+  llm_api_key?: string | null;
   llm_monthly_cap_usd?: number;
 };
 
@@ -712,7 +738,7 @@ export function listForecasts(): Promise<GoalForecast[]> {
   return request("/stats/forecast");
 }
 
-// Claude, with the user's saved key, proposes smaller children as a pending changeset.
+// The user's chosen model, with their saved key, proposes smaller children as a pending changeset.
 export function proposeSplit(nodeId: string): Promise<Changeset> {
   return request(`/nodes/${nodeId}/split-proposal`, "POST", {});
 }
