@@ -43,7 +43,7 @@ function Summary({ attemptDetail }: { attemptDetail: AttemptDetail }) {
           your assistant connected to Questline to grade them; this page updates when it has.
         </p>
         {attempt.grading_error && (
-          <ErrorText message={`Grading with your Claude key failed: ${attempt.grading_error}`} />
+          <ErrorText message={`Grading with your API key failed: ${attempt.grading_error}`} />
         )}
       </div>
     );
