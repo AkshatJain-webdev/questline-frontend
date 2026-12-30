@@ -6,16 +6,16 @@ import {
   ChartColumn,
   Compass,
   GitPullRequestArrow,
-  LogOut,
   Settings,
   Sun,
   Target,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
 
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { UserMenu } from "@/components/UserMenu";
 import {
   Sidebar,
   SidebarContent,
@@ -28,12 +28,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { hasApiToken, listChangesets, logOut } from "@/lib/api";
-
-// The token only changes with a full page load, so there's nothing to listen for.
-function subscribeToNothing() {
-  return () => {};
-}
+import { getCurrentUser, listChangesets, listUsers } from "@/lib/api";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -41,7 +36,10 @@ export function AppSidebar() {
   const changesets = useQuery({ queryKey: ["changesets"], queryFn: listChangesets });
   const pendingCount =
     changesets.data?.filter((changeset) => changeset.status === "pending").length ?? 0;
-  const isLoggedIn = useSyncExternalStore(subscribeToNothing, hasApiToken, () => false);
+  const currentUser = useQuery({ queryKey: ["current-user"], queryFn: getCurrentUser });
+  const isSuperadmin = currentUser.data?.is_superadmin ?? false;
+  const users = useQuery({ queryKey: ["users"], queryFn: listUsers, enabled: isSuperadmin });
+  const waitingCount = users.data?.filter((user) => user.status === "pending").length ?? 0;
 
   return (
     <Sidebar collapsible="icon">
@@ -118,6 +116,17 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
+          {isSuperadmin && (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={pathname === "/users"} tooltip="Users">
+                <Link href="/users" onClick={() => setOpenMobile(false)}>
+                  <Users />
+                  <span>Users</span>
+                </Link>
+              </SidebarMenuButton>
+              {waitingCount > 0 && <SidebarMenuBadge>{waitingCount}</SidebarMenuBadge>}
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton asChild isActive={pathname === "/settings"} tooltip="Settings">
               <Link href="/settings" onClick={() => setOpenMobile(false)}>
@@ -127,16 +136,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        {isLoggedIn && (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Log out" onClick={logOut}>
-                <LogOut />
-                <span>Log out</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        )}
+        <UserMenu />
         <ThemeSwitcher />
       </SidebarFooter>
     </Sidebar>

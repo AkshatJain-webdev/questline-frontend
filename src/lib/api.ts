@@ -368,36 +368,35 @@ export type UserSettingsUpdate = {
   llm_monthly_cap_usd?: number;
 };
 
+export type UserStatus = "pending" | "approved" | "rejected";
+
+export type User = {
+  id: string;
+  email: string;
+  // A pending account waits for a superadmin's approval before it can log in.
+  status: UserStatus;
+  is_superadmin: boolean;
+  created_at: string;
+};
+
+// Whether the assistant and GitHub are set up; their secrets are only shown when created.
+export type Connections = {
+  has_mcp_address: boolean;
+  has_github_webhook: boolean;
+  github_webhook_path: string;
+};
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not set");
 }
 
-// Kept in the browser; the backend asks for it only when its API_TOKEN is set.
-const API_TOKEN_KEY = "api-token";
+// Kept in the browser, so a login lasts across visits until it expires or the user logs out.
+export const LOGIN_TOKEN_KEY = "login-token";
 
-export function hasApiToken(): boolean {
-  return localStorage.getItem(API_TOKEN_KEY) !== null;
-}
-
-// Checks the token against the backend before keeping it.
-export async function logIn(apiToken: string): Promise<void> {
-  const response = await fetch(`${API_URL}/api/goals`, {
-    headers: { Authorization: `Bearer ${apiToken}` },
-  });
-  if (!response.ok) {
-    throw new Error(
-      response.status === 401
-        ? "That token isn't right"
-        : `Request failed with status ${response.status}`,
-    );
-  }
-  localStorage.setItem(API_TOKEN_KEY, apiToken);
-}
-
-export function logOut() {
-  localStorage.removeItem(API_TOKEN_KEY);
-  // A full page load, so no cached data or running queries outlive the token.
+function endLogin() {
+  localStorage.removeItem(LOGIN_TOKEN_KEY);
+  // A full page load, so no cached data or running queries outlive the login.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign("/login");
 }
@@ -412,15 +411,15 @@ async function request<ResponseBody>(
     "X-UTC-Offset-Minutes": String(-new Date().getTimezoneOffset()),
   };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const apiToken = localStorage.getItem(API_TOKEN_KEY);
-  if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
+  const loginToken = localStorage.getItem(LOGIN_TOKEN_KEY);
+  if (loginToken) headers.Authorization = `Bearer ${loginToken}`;
   const response = await fetch(`${API_URL}/api${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  // No token yet, or a stale one: the backend's API_TOKEN is set and doesn't match.
-  if (response.status === 401) logOut();
+  // Not logged in, or the login has ended. While logging in, it means a wrong email or password.
+  if (response.status === 401 && path !== "/auth/log-in") endLogin();
   if (!response.ok) {
     // Unhandled errors have no JSON body.
     const errorBody = await response.json().catch(() => null);
@@ -431,6 +430,66 @@ async function request<ResponseBody>(
   }
   // A 204 has no body to parse.
   return response.status === 204 ? (undefined as ResponseBody) : response.json();
+}
+
+export function signUp(email: string, password: string): Promise<User> {
+  return request("/auth/sign-up", "POST", { email, password });
+}
+
+export async function logIn(email: string, password: string): Promise<void> {
+  const loggedIn = await request<{ token: string }>("/auth/log-in", "POST", { email, password });
+  localStorage.setItem(LOGIN_TOKEN_KEY, loggedIn.token);
+}
+
+// Ends the login in this browser even if the backend can't be reached.
+export async function logOut(): Promise<void> {
+  await request("/auth/log-out", "POST").catch(() => null);
+  endLogin();
+}
+
+export function getCurrentUser(): Promise<User> {
+  return request("/auth/me");
+}
+
+// Logs out the user's other devices.
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return request("/auth/change-password", "POST", {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+}
+
+// Superadmin only; waiting accounts first.
+export function listUsers(): Promise<User[]> {
+  return request("/users");
+}
+
+export function approveUser(userId: string): Promise<User> {
+  return request(`/users/${userId}/approve`, "POST");
+}
+
+export function rejectUser(userId: string): Promise<User> {
+  return request(`/users/${userId}/reject`, "POST");
+}
+
+export function getConnections(): Promise<Connections> {
+  return request("/connections");
+}
+
+// The full address for the user's assistant; any earlier one stops working.
+export async function createMcpAddress(): Promise<string> {
+  const { path } = await request<{ path: string }>("/connections/mcp-address", "POST");
+  return `${API_URL}${path}`;
+}
+
+// Any earlier secret stops working.
+export async function createGithubWebhookSecret(): Promise<string> {
+  const { secret } = await request<{ secret: string }>("/connections/github-webhook", "POST");
+  return secret;
+}
+
+export function githubWebhookUrl(connections: Connections): string {
+  return `${API_URL}${connections.github_webhook_path}`;
 }
 
 export function listGoals(): Promise<Goal[]> {

@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { AccountCard } from "@/components/AccountCard";
+import { ConnectionCards } from "@/components/ConnectionCards";
 import { ErrorText } from "@/components/ErrorText";
 import { FormField } from "@/components/FormField";
 import { Button } from "@/components/ui/button";
@@ -76,7 +78,7 @@ function ClaudeKeyCard({ userSettings }: { userSettings: UserSettings }) {
               />
             </FormField>
             <p className="text-sm text-muted-foreground">
-              It&apos;s checked with Anthropic, stored on the server and only ever sent to
+              It&apos;s checked with Anthropic, stored encrypted on the server and only ever sent to
               Anthropic.
             </p>
             <div className="flex gap-2">
@@ -160,6 +162,8 @@ export default function SettingsPage() {
           <SpendCard userSettings={userSettings.data} />
         </>
       )}
+      <ConnectionCards />
+      <AccountCard />
     </div>
   );
 }

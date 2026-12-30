@@ -9,8 +9,8 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  // The login page stands alone, since the sidebar's requests need the token it asks for.
-  if (pathname === "/login") return children;
+  // These stand alone, since the sidebar's requests need a login.
+  if (pathname === "/login" || pathname === "/sign-up") return children;
 
   return (
     <>
